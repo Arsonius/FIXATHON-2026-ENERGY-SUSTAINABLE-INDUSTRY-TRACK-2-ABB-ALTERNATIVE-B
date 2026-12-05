@@ -1,0 +1,501 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Operator/Analyst view · Bearing Health Monitor</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="data.js"></script>
+<style>
+:root {
+  color-scheme: light;
+  --page: #ffffff; --surface: #ffffff; --ink: #1f1f1f; --ink-2: #5f5f5f;
+  --grid: #e7e7e7; --axis: #c2c2c2; --border: #dbdbdb;
+  --brand: #ff000f; --brand-ink: #d6000c; --surface-2: #f5f5f5;
+  --series-1: #257de0; --series-2: #f47230; --series-3: #00b894; --series-7: #6a4ce2;
+  --band: rgba(37,125,224,0.16);
+  --good: #0aac23; --warning: #fbb315; --serious: #f18a59; --critical: #dc3c3d;
+  --on-status: #ffffff; --on-warning: #0b0b0b;
+  --banner: #fff4d6; --banner-ink: #5c4300;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --page: #0f0f0f; --surface: #1a1a1a; --ink: #f0f0f0; --ink-2: #a8a8a8;
+    --grid: #303030; --axis: #474747; --border: #333333;
+    --brand: #ff2b37; --brand-ink: #ff5a63; --surface-2: #232323;
+    --series-1: #338ced; --series-2: #e76624; --series-3: #00a888; --series-7: #9887ef;
+    --band: rgba(51,140,237,0.22);
+    --banner: #3a2f10; --banner-ink: #ffe3a1;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --page: #0f0f0f; --surface: #1a1a1a; --ink: #f0f0f0; --ink-2: #a8a8a8;
+  --grid: #303030; --axis: #474747; --border: #333333;
+  --brand: #ff2b37; --brand-ink: #ff5a63; --surface-2: #232323;
+  --series-1: #338ced; --series-2: #e76624; --series-3: #00a888; --series-7: #9887ef;
+  --band: rgba(51,140,237,0.22);
+  --banner: #3a2f10; --banner-ink: #ffe3a1;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--ink);
+  font: 14px/1.45 "Helvetica Neue", Helvetica, Arial, system-ui, sans-serif; }
+.brandbar { height: 4px; background: var(--brand); }
+a { color: var(--ink); text-decoration-color: var(--brand); text-underline-offset: 3px; }
+a:hover { color: var(--brand-ink); }
+.kicker { text-transform: uppercase; letter-spacing: .12em; font-size: 12px; font-weight: 700; color: var(--brand-ink); margin: 0 0 6px; }
+.wrap { max-width: 1240px; margin: 0 auto; padding: 20px 16px 48px; }
+h1 { font-size: 24px; margin: 0 0 4px; font-weight: 700; }
+h2 { font-size: 16px; margin: 0 0 10px; font-weight: 700; }
+h3 { font-size: 13px; margin: 0 0 6px; color: var(--ink-2); font-weight: 600; }
+.sub { color: var(--ink-2); margin: 0 0 14px; }
+.banner { background: var(--banner); color: var(--banner-ink); padding: 10px 14px;
+  border-radius: 0; font-weight: 600; margin-bottom: 14px; }
+.tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--border); margin-bottom: 16px;
+  overflow-x: auto; }
+.tabs button { background: none; border: 0; padding: 10px 14px; font: inherit; color: var(--ink-2);
+  cursor: pointer; border-bottom: 2px solid transparent; white-space: nowrap; }
+.tabs button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--brand);
+  font-weight: 600; }
+.panel { display: none; } .panel.on { display: block; }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 0;
+  padding: 14px; }
+.controls { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-bottom: 14px; }
+.controls label { color: var(--ink-2); }
+select, button.btn { font: inherit; padding: 6px 14px; border-radius: 999px;
+  border: 1px solid var(--border); background: var(--surface); color: var(--ink); cursor: pointer; }
+input[type=range] { flex: 1 1 220px; min-width: 160px; accent-color: var(--brand); }
+.clock { font-variant-numeric: tabular-nums; min-width: 120px; font-weight: 600; }
+.fleet { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px;
+  margin-bottom: 16px; }
+.bcard { text-align: left; font: inherit; color: inherit; background: var(--surface);
+  border: 1px solid var(--border); border-radius: 0; padding: 10px; cursor: pointer; }
+.bcard[aria-pressed="true"] { outline: 2px solid var(--ink); outline-offset: -1px; }
+.bcard .id { font-weight: 600; }
+.bcard .meta { color: var(--ink-2); font-size: 12px; }
+.pill { display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px; border-radius: 999px;
+  font-size: 12px; font-weight: 600; margin-top: 6px; color: var(--on-status); }
+.s0 { background: var(--good); } .s1 { background: var(--warning); color: var(--on-warning); }
+.s2 { background: var(--serious); } .s3 { background: var(--critical); }
+.s-end { background: var(--axis); color: var(--ink); }
+.detail { display: grid; grid-template-columns: 320px 1fr; gap: 12px; }
+@media (max-width: 860px) { .detail { grid-template-columns: 1fr; } }
+.status-big { font-size: 20px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+.status-big .pill { font-size: 14px; margin: 0; padding: 4px 12px; }
+.action { margin: 10px 0; font-size: 15px; }
+.rul { font-size: 28px; font-weight: 700; margin: 4px 0 0; }
+.rul small { font-size: 13px; color: var(--ink-2); font-weight: 400; }
+ul.reasons { padding-left: 18px; margin: 8px 0 0; } ul.reasons li { margin: 3px 0; }
+.charts { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+@media (max-width: 700px) { .charts { grid-template-columns: 1fr; } }
+.chart-box { position: relative; height: 220px; }
+.note { color: var(--ink-2); font-size: 12px; margin: 6px 0 0; }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--border); }
+th { color: var(--ink-2); font-weight: 600; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+.table-scroll { overflow-x: auto; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px;
+  margin-bottom: 12px; }
+.tile .big { font-size: 30px; font-weight: 700; }
+.tile .lbl { color: var(--ink-2); }
+.stack { display: grid; gap: 12px; }
+.empty { padding: 40px; text-align: center; color: var(--ink-2); }
+.primary-tag { font-size: 11px; font-weight: 600; color: var(--brand-ink); margin-left: 6px; }
+</style>
+</head>
+<body>
+<div class="brandbar"></div>
+<div class="wrap">
+  <p class="kicker">Operator/Analyst view · Fixathon 2026 · Track 2 (ABB)</p>
+  <h1>Bearing Health Monitor</h1>
+  <p class="sub">Condition monitoring on the XJTU-SY run-to-failure bearings: early warning,
+    remaining life with an uncertainty range, and what the operator should do next.</p>
+  <div id="banner" class="banner" hidden></div>
+  <div id="app"></div>
+</div>
+
+<script>
+(() => {
+const D = window.BEARING_DATA;
+const app = document.getElementById('app');
+if (!D) {
+  app.innerHTML = '<div class="card empty">No results yet. Run the Colab notebook, put ' +
+    '<code>features.csv</code> and <code>spectra.json</code> in <code>data/</code>, then run ' +
+    '<code>.venv/bin/python src/model.py</code> and reload this page.</div>';
+  return;
+}
+const M = D.metrics, FAULTS = D.faults, PRIMARY = M.primary_method;
+const FAULT_NAME = {outer_race: 'Outer race', inner_race: 'Inner race', ball: 'Ball', cage: 'Cage'};
+const STATUS_ICON = ['✓', '!', '◷', '✕'];
+const STATUS_LABEL = D.status;
+const COND_LABEL = {'35Hz12kN': '2100 rpm · 12 kN', '37.5Hz11kN': '2250 rpm · 11 kN',
+                    '40Hz10kN': '2400 rpm · 10 kN'};
+const policyBy = Object.fromEntries(M.policy_rows.map(p => [p.id || p.bearing, p]));
+if (M.label) { const b = document.getElementById('banner'); b.textContent = M.label; b.hidden = false; }
+
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const fmt = (v, d = 0) => v == null ? '–' : Number(v).toLocaleString('en', {maximumFractionDigits: d, minimumFractionDigits: d});
+// round down, like the other pages, so the same metric shows the same number everywhere
+const pct = (v, d = 0) => v == null ? '–' : (Math.floor(v * 100 * 10 ** d + 1e-9) / 10 ** d).toFixed(d) + '%';
+
+app.innerHTML = `
+  <div class="tabs" role="tablist">
+    <button role="tab" aria-selected="true" data-tab="op">Operator view</button>
+    <button role="tab" aria-selected="false" data-tab="check">Does the model work?</button>
+    <button role="tab" aria-selected="false" data-tab="sus">Life extension</button>
+  </div>
+  <section class="panel on" id="tab-op">
+    <div class="controls card">
+      <label for="cond">Operating condition</label>
+      <select id="cond"><option value="">All</option>
+        ${Object.keys(COND_LABEL).map(c => `<option value="${c}">${COND_LABEL[c]}</option>`).join('')}
+      </select>
+      <button class="btn" id="play" aria-label="Play replay">▶ Replay</button>
+      <input type="range" id="clock" min="1" value="1" aria-label="Replay clock in test minutes">
+      <span class="clock" id="clockLabel"></span>
+    </div>
+    <div class="fleet" id="fleet"></div>
+    <div class="detail">
+      <div class="card" id="summary"></div>
+      <div class="charts">
+        <div class="card"><h3>Damage vs. planning, replacement and failure levels</h3><div class="chart-box"><canvas id="cDamage"></canvas></div>
+          <p class="note">Peak vibration, smoothed over 5 minutes. Log scale. Levels are learned from the other 14 bearings.</p></div>
+        <div class="card"><h3>Remaining life: estimate vs. what actually happened</h3><div class="chart-box"><canvas id="cRul"></canvas></div>
+          <p class="note">Shaded = 80% range. "Actual" is only known after the test.</p></div>
+        <div class="card"><h3>Fault fingerprint now</h3><div class="chart-box"><canvas id="cFault"></canvas></div>
+          <p class="note">Strength of each bearing-fault frequency vs. normal. Above 3× = named.</p></div>
+        <div class="card"><h3>Envelope spectrum (horizontal sensor)</h3><div class="chart-box"><canvas id="cSpec"></canvas></div>
+          <p class="note" id="specNote"></p></div>
+      </div>
+    </div>
+  </section>
+  <section class="panel" id="tab-check"></section>
+  <section class="panel" id="tab-sus"></section>`;
+
+document.querySelectorAll('.tabs button').forEach(btn => btn.onclick = () => {
+  document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-selected', b === btn));
+  document.querySelectorAll('.panel').forEach(p => p.classList.toggle('on', p.id === 'tab-' + btn.dataset.tab));
+});
+
+// ---------- operator view ----------
+let selected = D.bearings[0].id, clock = 1, playing = null;
+const condSel = document.getElementById('cond'), clockIn = document.getElementById('clock');
+const visible = () => D.bearings.filter(b => !condSel.value || b.condition === condSel.value);
+const maxLife = () => Math.max(...visible().map(b => b.life));
+const idxAt = (b, t) => Math.max(0, Math.min(t, b.life) - 1);
+
+function stateAt(b, t) {
+  const p = policyBy[b.id];
+  if (t > b.life) return {end: true, text: p.cbm_replace_at != null ? `Replaced at min ${p.cbm_replace_at}` : `Failed at min ${b.life}`};
+  return {end: false, s: b.s.status[idxAt(b, t)]};
+}
+
+function renderFleet() {
+  document.getElementById('fleet').innerHTML = visible().map(b => {
+    const st = stateAt(b, clock), i = idxAt(b, clock);
+    const pill = st.end ? `<span class="pill s-end">${st.text}</span>`
+      : `<span class="pill s${st.s}">${STATUS_ICON[st.s]} ${STATUS_LABEL[st.s]}</span>`;
+    return `<button class="bcard" aria-pressed="${b.id === selected}" data-id="${b.id}">
+      <div class="id">${b.id.replace('Bearing', 'Bearing ')}</div>
+      <div class="meta">${COND_LABEL[b.condition]} · health ${fmt(b.s.health[i])}%</div>${pill}</button>`;
+  }).join('');
+  document.querySelectorAll('.bcard').forEach(el => el.onclick = () => { selected = el.dataset.id; renderFleet(); renderDetail(true); });
+}
+
+function reasons(b, i) {
+  const s = b.s, out = [];
+  out.push(`Vibration level <b>${fmt(s.rms[i], 1)}×</b> its own normal`);
+  out.push(`Peak impacts <b>${fmt(s.peak[i], 1)} g</b>, ${fmt(s.d[i], 1)}× its healthy level`);
+  const lk = s.likely[i];
+  if (lk >= 0) {
+    const f = FAULTS[lk];
+    out.push(`Strongest fault signature: <b>${FAULT_NAME[f]}</b>, ${fmt(s['fr_' + f][i], 1)}× normal at ${fmt(b.fault_freqs[f], 1)} Hz`);
+  } else out.push('No single bearing-fault frequency stands out yet');
+  if (s.kurt[i] > 4) out.push(`Impulsive signal (kurtosis ${fmt(s.kurt[i], 1)}; healthy ≈ 3)`);
+  if (s.doubling[i] != null && s.doubling[i] > 0 && s.doubling[i] < 10 * b.life) out.push(`Damage doubling roughly every ${fmt(s.doubling[i])} min`);
+  return out;
+}
+
+function action(b, st) {
+  return [
+    'Keep running. No action needed.',
+    'Early degradation detected. Keep running, watch more closely and check lubrication and spares.',
+    `Plan the replacement: damage has passed the planning level (${fmt(b.plan_g, 1)} g). Book it into the next stop and have a spare ready.`,
+    `Replace at the next opportunity: damage has reached the replacement level (${fmt(b.replace_g, 1)} g), set from how the other test bearings failed.`
+  ][st];
+}
+
+function renderSummary(b) {
+  const st = stateAt(b, clock), i = idxAt(b, clock), s = b.s;
+  const p = policyBy[b.id];
+  let html = `<h2>${b.id.replace('Bearing', 'Bearing ')}</h2>
+    <p class="note" style="margin-top:-6px">${COND_LABEL[b.condition]} · test minute ${Math.min(clock, b.life)} of ${b.life}</p>`;
+  if (st.end) {
+    html += `<div class="status-big"><span class="pill s-end">Test over</span></div>
+      <p class="action">This bearing failed at minute ${b.life}. ${!p.cbm_failed
+        ? `The monitor called for replacement at minute ${p.cbm_replace_at} (${pct(p.cbm_life_used)} of its life used).`
+        : p.cbm_late ? `The monitor called for replacement at minute ${p.cbm_replace_at}: too late to act (under ${M.settings.MARGIN_MIN} min before failure).`
+        : 'The monitor did not call for replacement before it failed.'}</p>
+      <p class="note">Fault found after the test: ${b.true_fault}</p>`;
+    document.getElementById('summary').innerHTML = html; return;
+  }
+  const lo = s[PRIMARY + '_lo'][i], mid = s[PRIMARY + '_mid'][i], hi = s[PRIMARY + '_hi'][i];
+  html += `<div class="status-big"><span class="pill s${st.s}">${STATUS_ICON[st.s]} ${STATUS_LABEL[st.s]}</span></div>
+    <p class="action">${action(b, st.s)}</p>
+    <p class="note">Health ${fmt(s.health[i])}% · damage ${fmt(s.peak[i], 1)} g (healthy ${fmt(b.healthy_g, 1)} g, failure ≈ ${fmt(b.fail_g, 0)} g)</p>`;
+  if (st.s === 0) html += `<p class="note">Remaining life is only estimated once degradation starts.</p>`;
+  else if (mid == null) html += `<p class="note">Degradation detected, but there is no clear trend yet, so no remaining-life estimate.</p>`;
+  else html += `<h3 style="margin-top:12px">Estimated remaining life</h3>
+    <p class="rul">≈ ${fmt(mid)} min <small>80% range ${fmt(lo)}–${fmt(hi)} min</small></p>
+    <p class="note">${D.method_label[PRIMARY]}, trained without this bearing. Indicative only:
+      on held-out bearings the range contains the actual value ${pct(M.methods[PRIMARY].coverage80)} of the time.
+      The status above is based on the damage level, not on this estimate.</p>`;
+  html += `<h3 style="margin-top:12px">Why</h3><ul class="reasons">${reasons(b, i).map(r => `<li>${r}</li>`).join('')}</ul>`;
+  document.getElementById('summary').innerHTML = html;
+}
+
+// small plugin: vertical marker lines (alarm onset, current time, fault frequencies)
+const vlines = {id: 'vlines', afterDatasetsDraw(chart) {
+  const lines = chart.options.plugins.vlines?.lines || [];
+  const {ctx, chartArea: a, scales: {x}} = chart;
+  lines.forEach(l => {
+    const px = x.getPixelForValue(l.x); if (px < a.left || px > a.right) return;
+    ctx.save(); ctx.strokeStyle = l.color; ctx.lineWidth = l.width || 1; ctx.setLineDash(l.dash || []);
+    ctx.beginPath(); ctx.moveTo(px, a.top); ctx.lineTo(px, a.bottom); ctx.stroke();
+    if (l.label) {
+      ctx.fillStyle = css('--ink-2'); ctx.font = '11px system-ui';
+      const w = ctx.measureText(l.label).width, right = px + 4 + w > a.right;
+      ctx.fillText(l.label, right ? px - 4 - w : px + 4, a.top + (l.ly || 11));
+    }
+    ctx.restore();
+  });
+}};
+Chart.register(vlines);
+
+function baseOpts(xTitle, yTitle) {
+  return {
+    responsive: true, maintainAspectRatio: false, animation: false, parsing: false,
+    interaction: {mode: 'index', intersect: false},
+    plugins: {legend: {labels: {color: css('--ink-2'), boxWidth: 12, boxHeight: 2}},
+      tooltip: {callbacks: {}}, vlines: {lines: []}},
+    scales: {
+      x: {type: 'linear', title: {display: true, text: xTitle, color: css('--ink-2')},
+          grid: {color: css('--grid')}, border: {color: css('--axis')}, ticks: {color: css('--ink-2')}},
+      y: {title: {display: true, text: yTitle, color: css('--ink-2')},
+          grid: {color: css('--grid')}, border: {color: css('--axis')}, ticks: {color: css('--ink-2')}}
+    }
+  };
+}
+
+let charts = {};
+function buildCharts() {
+  Object.values(charts).forEach(c => c.destroy());
+  const line = (label, color, extra = {}) => ({label, data: [], borderColor: color, backgroundColor: color,
+    borderWidth: 2, pointRadius: 0, pointHoverRadius: 4, ...extra});
+
+  const dOpts = baseOpts('test minute', 'peak vibration (g)');
+  dOpts.scales.y.type = 'logarithmic';
+  charts.damage = new Chart(document.getElementById('cDamage'), {type: 'line', options: dOpts, data: {datasets: [
+    line('Damage', css('--series-1')),
+    line('Failure ≈', css('--ink-2'), {borderDash: [6, 4], borderWidth: 1.5}),
+    line('Replace at', css('--critical'), {borderDash: [3, 3], borderWidth: 1.5}),
+    line('Plan at', css('--serious'), {borderDash: [2, 4], borderWidth: 1.5})]}});
+
+  const rOpts = baseOpts('test minute', 'remaining life (min)');
+  rOpts.scales.y.min = 0;
+  rOpts.plugins.legend.labels.filter = it => !it.text.startsWith('_');
+  rOpts.plugins.tooltip.filter = it => !it.dataset.label.startsWith('_');
+  charts.rul = new Chart(document.getElementById('cRul'), {type: 'line', options: rOpts, data: {datasets: [
+    line('_hi', 'transparent', {backgroundColor: css('--band'), fill: '+1', pointHoverRadius: 0}),
+    line('_lo', 'transparent', {pointHoverRadius: 0}),
+    line('Estimate', css('--series-1')),
+    line('Actual', css('--ink-2'), {borderDash: [5, 4], borderWidth: 1.5})]}});
+
+  charts.fault = new Chart(document.getElementById('cFault'), {type: 'bar', data: {labels: FAULTS.map(f => FAULT_NAME[f]),
+    datasets: [{label: '× normal', data: [], backgroundColor: css('--series-1'), borderRadius: 4,
+      borderSkipped: 'start', barPercentage: 0.6}]},
+    options: {indexAxis: 'y', responsive: true, maintainAspectRatio: false, animation: false,
+      plugins: {legend: {display: false}, vlines: {lines: []}},
+      scales: {x: {type: 'linear', min: 0, title: {display: true, text: '× normal level', color: css('--ink-2')},
+        grid: {color: css('--grid')}, ticks: {color: css('--ink-2')}},
+        y: {grid: {display: false}, ticks: {color: css('--ink')}}}}});
+
+  const sOpts = baseOpts('frequency (Hz)', 'envelope amplitude');
+  sOpts.plugins.legend.display = false;
+  sOpts.interaction = {mode: 'nearest', axis: 'x', intersect: false};
+  charts.spec = new Chart(document.getElementById('cSpec'), {type: 'line', options: sOpts, data: {datasets: [
+    line('Envelope', css('--series-1'), {borderWidth: 1})]}});
+}
+
+function renderDetail(rebuild) {
+  const b = D.bearings.find(x => x.id === selected), s = b.s;
+  if (rebuild) buildCharts();
+  renderSummary(b);
+  const n = Math.min(clock, b.life), pts = (key) => s.minute.slice(0, n).map((m, k) => ({x: m, y: s[key][k]}));
+
+  const c1 = charts.damage;
+  const flat = y => [{x: 1, y}, {x: b.life, y}];
+  c1.data.datasets[0].data = pts('peak').map(p => ({x: p.x, y: Math.max(p.y, 0.1)}));
+  c1.data.datasets[1].data = flat(b.fail_g);
+  c1.data.datasets[2].data = flat(b.replace_g);
+  c1.data.datasets[3].data = flat(b.plan_g);
+  c1.options.scales.x.min = 1; c1.options.scales.x.max = b.life;
+  c1.options.plugins.vlines.lines = b.onset && b.onset <= n
+    ? [{x: b.onset, color: css('--serious'), dash: [3, 3], label: 'warning', ly: 26}] : [];
+  c1.update('none');
+
+  const c2 = charts.rul, P = PRIMARY;
+  c2.data.datasets[0].data = pts(P + '_hi'); c2.data.datasets[1].data = pts(P + '_lo');
+  c2.data.datasets[2].data = pts(P + '_mid');
+  c2.data.datasets[3].data = s.minute.slice(0, n).map(m => ({x: m, y: b.life - m}));
+  c2.options.scales.x.min = 1; c2.options.scales.x.max = b.life;
+  c2.options.scales.y.max = Math.round(b.life * 1.2);
+  c2.update('none');
+
+  const i = idxAt(b, clock), c3 = charts.fault;
+  c3.data.datasets[0].data = FAULTS.map(f => s['fr_' + f][i]);
+  c3.options.plugins.vlines.lines = [{x: 3, color: css('--ink-2'), dash: [4, 3], label: '3×'}];
+  c3.options.scales.x.suggestedMax = 4;
+  c3.update('none');
+
+  const keys = Object.keys(b.spectra).map(Number).sort((a, c) => a - c);
+  const k = keys.filter(m => m <= n).pop() ?? keys[0];
+  const c4 = charts.spec, sp = b.spectra[k];
+  if (sp) {
+    c4.data.datasets[0].data = sp.f.map((f, j) => ({x: f, y: sp.a[j]}));
+    const colors = {outer_race: css('--series-2'), inner_race: css('--series-3'), ball: css('--series-7'), cage: css('--ink-2')};
+    c4.options.plugins.vlines.lines = FAULTS.flatMap((f, fi) => [1, 2, 3].map(h => ({x: b.fault_freqs[f] * h,
+      color: colors[f], dash: [2, 3], label: h === 1 ? FAULT_NAME[f].split(' ')[0] : '', ly: 11 + 12 * fi})))
+      .filter(l => l.x <= 600);
+    c4.options.scales.x.min = 0; c4.options.scales.x.max = 600;
+    document.getElementById('specNote').textContent =
+      `Snapshot at minute ${k} (stored at 4 points of life). Dashed lines: fault frequencies and harmonics.`;
+  } else {
+    c4.data.datasets[0].data = [];
+    document.getElementById('specNote').textContent = 'No spectrum stored for this bearing.';
+  }
+  c4.update('none');
+}
+
+function setClock(t) {
+  clock = Math.max(1, Math.min(t, maxLife() + 1));
+  clockIn.value = clock;
+  document.getElementById('clockLabel').textContent = `Minute ${clock}`;
+  renderFleet(); renderDetail(false);
+}
+function resetRange() {
+  clockIn.max = maxLife() + 1;
+  if (!visible().some(b => b.id === selected)) selected = visible()[0].id;
+  setClock(Math.min(clock, maxLife() + 1)); renderDetail(true);
+}
+clockIn.oninput = () => setClock(+clockIn.value);
+condSel.onchange = resetRange;
+document.getElementById('play').onclick = function () {
+  if (playing) { clearInterval(playing); playing = null; this.textContent = '▶ Replay'; return; }
+  if (clock > maxLife()) setClock(1);
+  this.textContent = '❚❚ Pause';
+  const step = Math.max(1, Math.round(maxLife() / 300));
+  playing = setInterval(() => {
+    if (clock > maxLife()) { clearInterval(playing); playing = null; this.textContent = '▶ Replay'; return; }
+    setClock(clock + step);
+  }, 60);
+};
+buildCharts(); resetRange();
+const first = D.bearings.find(b => b.id === selected);
+setClock(first.onset ? first.onset + 5 : 1);
+
+// ---------- model check ----------
+const meth = M.methods;
+const onsetRows = M.onset.map(o => `<tr><td>${o.bearing}</td><td class="num">${o.life}</td>
+  <td class="num">${o.onset ?? 'none'}</td><td class="num">${o.warning_lead_min ?? '–'}</td>
+  <td class="num">${pct(o.warning_lead_frac)}</td></tr>`).join('');
+const faultRows = M.fault_check.map(f => `<tr><td>${f.bearing}</td>
+  <td>${f.named ? FAULT_NAME[f.named] : 'not named'}</td><td>${f.truth}</td>
+  <td>${f.named ? (f.match ? '✓ match' : '✕ differs') : '–'}</td></tr>`).join('');
+document.getElementById('tab-check').innerHTML = `<div class="stack">
+  <div class="card"><h2>Remaining-life methods, tested on bearings held out of training</h2>
+    <p class="note" style="margin:0 0 10px">Each bearing is scored with models built from the other 14 only, at every minute after its warning.
+      Error is shown as a share of that bearing's total life so short and long tests count equally.</p>
+    <div class="table-scroll"><table><thead><tr><th>Method</th><th class="num">Average error (% of life)</th>
+      <th class="num">Average error (min)</th><th class="num">80% range contains actual</th>
+      <th class="num">Lower bound too optimistic</th><th class="num">Has an estimate</th></tr></thead><tbody>
+    ${['age', 'trend', 'learned'].map(m => `<tr><td>${meth[m].label}${m === PRIMARY ? '<span class="primary-tag">SHOWN IN OPERATOR VIEW</span>' : ''}</td>
+      <td class="num">${pct(meth[m].nmae, 1)}</td><td class="num">${fmt(meth[m].mae_min)}</td>
+      <td class="num">${pct(meth[m].coverage80)}</td><td class="num">${pct(meth[m].overestimate_rate)}</td>
+      <td class="num">${pct(meth[m].availability)}</td></tr>`).join('')}
+    </tbody></table></div>
+    <p class="note">"Lower bound too optimistic" = the bearing failed before even the cautious end of the range: the dangerous error.
+      The operator view shows the most accurate method that beats the age-only baseline and gives an estimate at least 80% of the time.
+      Remaining life on this data is uncertain (bearings often jump to a new damage level rather than wear steadily), so it is shown
+      as information only. The status and the replacement call come from the damage level, below.</p></div>
+  <div class="card"><h2>How the replacement call is made</h2>
+    <p class="note" style="margin:0 0 10px">Damage is placed on a scale from the bearing's own healthy level (0) to the failure level (1),
+      learned as the median damage at failure of the other bearings (≈ ${fmt(D.bearings[0].fail_g, 0)} g). "Replace now" fires at a
+      threshold learned from the other 14 bearings: the one with the fewest in-service failures, then the most life used.
+      A call only counts if it comes at least ${M.settings.MARGIN_MIN} minutes before failure. "Plan maintenance" fires at half that threshold.</p>
+    <div class="table-scroll"><table><thead><tr><th>Bearing</th><th class="num">Healthy level (g)</th><th class="num">Plan at (g)</th>
+      <th class="num">Replace at (g)</th><th class="num">Failure level (g)</th></tr></thead><tbody>
+      ${D.bearings.map(b => `<tr><td>${b.id}</td><td class="num">${fmt(b.healthy_g, 1)}</td><td class="num">${fmt(b.plan_g, 1)}</td>
+        <td class="num">${fmt(b.replace_g, 1)}</td><td class="num">${fmt(b.fail_g, 1)}</td></tr>`).join('')}
+    </tbody></table></div></div>
+  <div class="card"><h2>Early warning: how much notice before failure?</h2>
+    <div class="table-scroll"><table><thead><tr><th>Bearing</th><th class="num">Life (min)</th><th class="num">Warning at min</th>
+      <th class="num">Notice (min)</th><th class="num">Notice (% of life)</th></tr></thead><tbody>${onsetRows}</tbody></table></div></div>
+  <div class="card"><h2>Fault type named vs. found after the test</h2>
+    <p class="note" style="margin:0 0 10px">Named from the last 10% of life. Agreement: ${pct(M.fault_accuracy)} of named bearings
+      (${pct(M.fault_named_share)} named). Ball and outer-race lines partly overlap (3× ball ≈ 2× outer race).</p>
+    <div class="table-scroll"><table><thead><tr><th>Bearing</th><th>Monitor says</th><th>Inspection found</th><th></th></tr></thead>
+      <tbody>${faultRows}</tbody></table></div></div>
+  <div class="card"><h2>Limits</h2><ul class="reasons">
+    <li>Lab bearings under accelerated load: lives are minutes to hours, not months. Read results as shares of life.</li>
+    <li>15 bearings in total; numbers will move with more data. Field validation is needed before real use.</li>
+    <li>Failure here means the vibration amplitude limit set by the test, not necessarily a seized bearing.</li></ul></div>
+</div>`;
+
+// ---------- life extension ----------
+const pol = M.policy;
+document.getElementById('tab-sus').innerHTML = `<div class="stack">
+  <div class="tiles">
+    <div class="card tile"><div class="lbl">Average life used, fixed schedule</div><div class="big">${pct(pol.fixed_avg_life_used)}</div>
+      <div class="note">${pol.fixed_failures} of ${pol.n} failed before their scheduled change</div></div>
+    <div class="card tile"><div class="lbl">Average life used, condition-based</div><div class="big">${pct(pol.cbm_avg_life_used)}</div>
+      <div class="note">${pol.cbm_failures} of ${pol.n} failed before a timely "Replace now" call</div></div>
+    <div class="card tile"><div class="lbl">Bearings neither policy lost (${M.policy_rows.filter(p => !p.fixed_failed && !p.cbm_failed).length})</div>
+      <div class="big">${pct(pol.both_ok_fixed_used)} → ${pct(pol.both_ok_cbm_used)}</div>
+      <div class="note">life used: fixed schedule → monitor. A like-for-like comparison.</div></div>
+  </div>
+  <div class="card"><h2>Share of each bearing's life used before replacement</h2>
+    <div class="chart-box" style="height:300px"><canvas id="cPolicy"></canvas></div>
+    <p class="note">Fixed schedule = replace at the shortest life seen among the other bearings in the same condition (a cautious rule).
+      Condition-based = replace when the monitor first shows "Replace now". Red bars = the bearing failed in service before it was replaced.</p></div>
+  <div class="card table-scroll"><table><thead><tr><th>Bearing</th><th class="num">Life</th><th class="num">Fixed: replaced at</th>
+    <th>Fixed outcome</th><th class="num">Monitor: replaced at</th><th>Monitor outcome</th></tr></thead><tbody>
+    ${M.policy_rows.map(p => `<tr><td>${p.bearing}</td><td class="num">${p.life}</td><td class="num">${p.fixed_replace_at}</td>
+      <td>${p.fixed_failed ? '✕ failed first' : pct(p.fixed_life_used) + ' used'}</td>
+      <td class="num">${p.cbm_replace_at ?? '–'}</td><td>${p.cbm_late ? '✕ called too late' : p.cbm_failed ? '✕ failed first' : pct(p.cbm_life_used) + ' used'}</td></tr>`).join('')}
+  </tbody></table></div></div>`;
+new Chart(document.getElementById('cPolicy'), {type: 'bar', data: {
+  labels: M.policy_rows.map(p => p.bearing.replace('Bearing', '')),
+  datasets: [
+    {label: 'Fixed schedule', data: M.policy_rows.map(p => p.fixed_life_used * 100),
+     backgroundColor: M.policy_rows.map(p => p.fixed_failed ? css('--critical') : css('--series-2')),
+     borderRadius: 4, borderSkipped: 'start', borderColor: css('--surface'), borderWidth: {left: 1, right: 1}},
+    {label: 'Condition-based (monitor)', data: M.policy_rows.map(p => p.cbm_life_used * 100),
+     backgroundColor: M.policy_rows.map(p => p.cbm_failed ? css('--critical') : css('--series-1')),
+     borderRadius: 4, borderSkipped: 'start', borderColor: css('--surface'), borderWidth: {left: 1, right: 1}}]},
+  options: {responsive: true, maintainAspectRatio: false, animation: false,
+    plugins: {legend: {onClick: null, labels: {color: css('--ink-2'), boxWidth: 12, generateLabels: () => [
+        ['Fixed schedule', '--series-2'], ['Condition-based (monitor)', '--series-1'], ['✕ Failed in service before replacement', '--critical']]
+        .map(([text, v]) => ({text, fillStyle: css(v), strokeStyle: css(v), fontColor: css('--ink-2'), lineWidth: 0}))}},
+      tooltip: {callbacks: {label: c => {
+        const p = M.policy_rows[c.dataIndex], fail = c.datasetIndex === 0 ? p.fixed_failed : p.cbm_failed;
+        return `${c.dataset.label}: ${fail ? 'failed in service' : c.raw.toFixed(0) + '% of life used'}`; }}}},
+    scales: {y: {min: 0, max: 100, title: {display: true, text: '% of life used', color: css('--ink-2')},
+      grid: {color: css('--grid')}, ticks: {color: css('--ink-2')}},
+      x: {title: {display: true, text: 'bearing', color: css('--ink-2')}, grid: {display: false}, ticks: {color: css('--ink-2')}}}}});
+})();
+</script>
+</body>
+</html>

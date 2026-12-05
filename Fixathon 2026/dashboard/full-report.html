@@ -1,0 +1,789 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Listening to machines: AI that lets industrial bearings live their whole life</title>
+<script src="data.js"></script>
+<style>
+:root {
+  color-scheme: light;
+  --page: #ffffff; --surface: #ffffff; --surface-2: #f5f5f5; --ink: #1f1f1f; --ink-2: #5f5f5f;
+  --ink-3: #868686; --grid: #e7e7e7; --axis: #c2c2c2; --border: #dbdbdb;
+  --brand: #ff000f; --brand-ink: #d6000c; --band: #1f1f1f;
+  --accent: #1f1f1f; --accent-soft: #f5f5f5; --line: #1b64be;
+  --good: #0aac23; --warning: #fbb315; --serious: #f18a59; --critical: #dc3c3d;
+  --good-ink: #006c10; --critical-ink: #b42324; --green-soft: rgba(10,172,35,0.10);
+  --fixed: #8a8a8a; --mon: #257de0; --muted-bar: #e4e4e0;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --page: #0f0f0f; --surface: #1a1a1a; --surface-2: #232323; --ink: #f0f0f0; --ink-2: #a8a8a8;
+    --ink-3: #7c7c7c; --grid: #303030; --axis: #474747; --border: #333333;
+    --brand: #ff2b37; --brand-ink: #ff5a63; --band: #000000;
+    --accent: #f0f0f0; --accent-soft: #232323; --line: #6aabf1;
+    --good-ink: #53c556; --critical-ink: #f07a7b; --green-soft: rgba(83,197,86,0.12);
+    --fixed: #8f8f8f; --mon: #4a9af0; --muted-bar: #2c2c2c;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--ink);
+  font: 16.5px/1.62 "Helvetica Neue", Helvetica, Arial, system-ui, sans-serif; }
+.brandbar { height: 4px; background: var(--brand); }
+.wrap { max-width: 860px; margin: 0 auto; padding: 0 18px 72px; }
+.wide { max-width: 1040px; }
+header.top { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 18px 0;
+  font-size: 14px; color: var(--ink-2); }
+header.top { border-bottom: 1px solid var(--border); }
+header.top a { color: var(--ink); text-decoration: none; font-weight: 600; }
+header.top a:hover { color: var(--brand-ink); }
+.cover { padding: 36px 0 12px; }
+.kicker { text-transform: uppercase; letter-spacing: .12em; font-size: 13px; font-weight: 700; color: var(--brand-ink); margin: 0 0 12px; }
+h1 { font-size: clamp(30px, 5vw, 46px); line-height: 1.1; margin: 0 0 16px; letter-spacing: -0.01em; font-weight: 700; }
+h2 { font-size: clamp(23px, 3.2vw, 30px); line-height: 1.2; margin: 0 0 14px; font-weight: 700; }
+h2::before { content: ""; display: block; width: 40px; height: 4px; background: var(--brand); margin-bottom: 14px; }
+h3 { font-size: 18px; margin: 28px 0 6px; }
+.lede { font-size: 19px; color: var(--ink-2); margin: 0; }
+p { margin: 0 0 14px; }
+section { margin-top: 64px; scroll-margin-top: 16px; }
+.num-h { color: var(--ink-3); font-weight: 700; margin-right: 8px; }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 0; padding: 20px 22px; }
+.muted { color: var(--ink-2); }
+.small { font-size: 13.5px; color: var(--ink-2); }
+a { color: var(--ink); text-decoration-color: var(--brand); text-underline-offset: 3px; }
+a:hover { color: var(--brand-ink); }
+.byline { margin-top: 18px; font-size: 14px; color: var(--ink-2); }
+
+/* table of contents */
+nav.toc { margin-top: 28px; }
+nav.toc ol { margin: 6px 0 0; padding-left: 20px; columns: 2; column-gap: 32px; font-size: 15px; }
+nav.toc li { margin: 4px 0; break-inside: avoid; }
+@media (max-width: 640px) { nav.toc ol { columns: 1; } }
+
+/* summary */
+.kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin: 18px 0 6px; }
+@media (max-width: 760px) { .kpis { grid-template-columns: repeat(2, 1fr); } }
+.kpi .v { font-size: 34px; font-weight: 760; line-height: 1.05; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.kpi .v small { font-size: 16px; color: var(--ink-2); font-weight: 600; letter-spacing: 0; }
+.kpi .l { font-size: 14px; margin-top: 6px; font-weight: 600; }
+.kpi .c { font-size: 13px; color: var(--ink-2); margin-top: 2px; }
+ul.find { margin: 10px 0 0; padding-left: 20px; } ul.find li { margin: 8px 0; }
+
+/* interpretation callouts */
+.means { border-left: 4px solid var(--brand); background: var(--surface-2); border-radius: 0;
+  padding: 14px 18px; margin: 18px 0 0; }
+.means .t { font-size: 12px; font-weight: 750; letter-spacing: .1em; text-transform: uppercase; color: var(--ink); margin-bottom: 4px; }
+.means p:last-child { margin-bottom: 0; }
+.green { border-left-color: var(--good); background: var(--green-soft); }
+.green .t { color: var(--good-ink); }
+
+/* brief table */
+table { width: 100%; border-collapse: collapse; font-size: 14.5px; }
+th, td { text-align: left; vertical-align: top; padding: 10px 10px; border-bottom: 1px solid var(--border); }
+th { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--ink-3); font-weight: 700; }
+td:first-child { font-weight: 600; width: 30%; }
+.tbl-scroll { overflow-x: auto; }
+
+/* two-way waste */
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 16px; }
+@media (max-width: 700px) { .two { grid-template-columns: 1fr; } }
+.waste h3 { margin: 0 0 8px; }
+.waste ul { margin: 0; padding-left: 18px; color: var(--ink-2); font-size: 15px; } .waste li { margin: 5px 0; }
+.tag { display: inline-block; font-size: 12px; font-weight: 700; padding: 2px 9px; border-radius: 999px; margin-bottom: 8px; }
+.tag.early { background: var(--muted-bar); color: var(--ink); }
+.tag.late { background: var(--critical); color: #fff; }
+.context { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 14px; }
+@media (max-width: 700px) { .context { grid-template-columns: 1fr; } }
+.context .v { font-size: 28px; font-weight: 760; letter-spacing: -0.02em; }
+.context .d { font-size: 14px; color: var(--ink-2); }
+
+/* charts */
+figure { margin: 22px 0 0; }
+figcaption { font-size: 13.5px; color: var(--ink-2); margin-top: 10px; }
+figcaption b { color: var(--ink); }
+.legend svg { width: 12px; height: 12px; }
+.svgbox svg { display: block; width: 100%; height: auto; overflow: visible; }
+.chart text { font-family: inherit; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13px; color: var(--ink-2); margin: 0 0 10px; }
+.legend i { display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; }
+.legend i.sq { border-radius: 3px; width: 14px; height: 10px; }
+.tip { position: fixed; pointer-events: none; background: var(--ink); color: var(--surface); font-size: 13px;
+  padding: 7px 10px; border-radius: 8px; max-width: 280px; z-index: 5; opacity: 0; transition: opacity .08s; }
+.hbar { display: grid; grid-template-columns: 150px 1fr 64px; gap: 10px; align-items: center; margin: 8px 0; font-size: 14px; }
+.hbar .track { height: 22px; background: var(--muted-bar); border-radius: 6px; display: flex; overflow: hidden; }
+.hbar .seg { height: 100%; }
+.hbar .seg + .seg { border-left: 2px solid var(--surface); }
+.hbar .val { text-align: right; font-weight: 650; font-variant-numeric: tabular-nums; }
+@media (max-width: 560px) { .hbar { grid-template-columns: 1fr 56px; } .hbar .name { grid-column: 1 / -1; } }
+.wrow { display: grid; grid-template-columns: 112px 1fr 150px; gap: 10px; align-items: center; margin: 5px 0; font-size: 13.5px; }
+.wrow .track { position: relative; height: 16px; border-radius: 5px; background: var(--muted-bar); display: flex; overflow: hidden; }
+.wrow .lead { color: var(--ink-2); font-variant-numeric: tabular-nums; }
+@media (max-width: 560px) { .wrow { grid-template-columns: 86px 1fr; } .wrow .lead { grid-column: 2; margin-top: -4px; } }
+.grp { font-size: 12px; font-weight: 700; color: var(--ink-3); letter-spacing: .05em; text-transform: uppercase; margin: 14px 0 2px; }
+
+/* impact chain */
+.chain { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 16px; align-items: stretch; }
+@media (max-width: 760px) { .chain { grid-template-columns: 1fr; } }
+.link { position: relative; background: var(--surface); border: 1px solid var(--border); border-radius: 0; padding: 14px; font-size: 14px; }
+.link b { display: block; font-size: 15px; margin-bottom: 4px; }
+.link .s { color: var(--ink-2); }
+.link:not(:last-child)::after { content: "→"; position: absolute; right: -10px; top: 50%; transform: translate(50%, -50%);
+  color: var(--ink-3); font-weight: 700; z-index: 1; }
+@media (max-width: 760px) { .link:not(:last-child)::after { content: "↓"; right: 50%; top: auto; bottom: -12px; transform: translate(50%, 50%); } }
+.link.out { border-color: var(--good); }
+
+/* calculator */
+.calc { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+@media (max-width: 760px) { .calc { grid-template-columns: 1fr; } }
+.field { margin-bottom: 14px; }
+.field label { display: flex; justify-content: space-between; font-size: 14px; font-weight: 600; }
+.field label output { font-variant-numeric: tabular-nums; color: var(--brand-ink); }
+.field .hint { font-size: 12.5px; color: var(--ink-3); }
+input[type=range] { width: 100%; accent-color: var(--brand); }
+.res .row { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 10px 0;
+  border-bottom: 1px solid var(--border); }
+.res .row:last-child { border-bottom: 0; }
+.res .big { font-size: 28px; font-weight: 760; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
+.res .lbl { font-size: 14px; color: var(--ink-2); }
+
+/* sdg */
+.sdgs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 14px; }
+@media (max-width: 760px) { .sdgs { grid-template-columns: 1fr; } }
+.sdg .n { font-size: 12px; font-weight: 750; color: var(--ink-3); letter-spacing: .06em; text-transform: uppercase; }
+.sdg b { display: block; margin: 2px 0 6px; }
+.sdg p { font-size: 14px; color: var(--ink-2); margin: 0; }
+
+/* steps */
+ol.path { counter-reset: s; list-style: none; padding: 0; margin: 14px 0 0; }
+ol.path li { counter-increment: s; position: relative; padding: 0 0 16px 46px; }
+ol.path li::before { content: counter(s); position: absolute; left: 0; top: -2px; width: 30px; height: 30px; border-radius: 50%;
+  background: var(--brand); color: #fff; font-weight: 750; display: grid; place-items: center; font-size: 14px; }
+ol.path li b { display: block; }
+ol.path li span { color: var(--ink-2); font-size: 15px; }
+
+.faults { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; margin-top: 12px; }
+.fault { background: var(--surface-2); border-radius: 0; padding: 9px 11px; font-size: 13px; }
+.fault b { display: block; font-size: 13.5px; }
+.ok { color: var(--good-ink); font-weight: 650; } .bad { color: var(--critical-ink); font-weight: 650; }
+.mute { color: var(--ink-3); }
+ul.limits li { margin: 8px 0; color: var(--ink-2); } ul.limits b { color: var(--ink); }
+ol.refs { font-size: 14px; color: var(--ink-2); padding-left: 20px; } ol.refs li { margin: 6px 0; }
+footer { margin-top: 56px; font-size: 13px; color: var(--ink-3); border-top: 4px solid var(--brand); padding-top: 18px; }
+.empty { padding: 60px 20px; text-align: center; color: var(--ink-2); }
+@media print {
+  body { background: #fff; font-size: 12pt; } header.top, .tip { display: none; }
+  .brandbar, h2::before, footer { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .card, figure, .means, .link { break-inside: avoid; } section { margin-top: 36px; }
+}
+</style>
+</head>
+<body>
+<div class="brandbar"></div>
+<div class="wrap" id="app"></div>
+<div class="tip" id="tip" role="tooltip"></div>
+
+<script>
+(() => {
+const D = window.BEARING_DATA, app = document.getElementById('app');
+if (!D) { app.innerHTML = '<div class="card empty">No results yet. Run <code>src/model.py</code> first, then reload.</div>'; return; }
+
+// ---------- numbers, all computed from the model output ----------
+const M = D.metrics, P = M.policy, B = D.bearings, R = M.policy_rows;
+const pol = Object.fromEntries(R.map(p => [p.bearing, p]));
+const nice = id => id.replace('Bearing', '').replace('_', '-');
+const pctF = v => Math.floor(v * 100 + 1e-9) + '%';          // round down: "100%" never means "almost"
+const pctW = u => (100 - Math.floor(u * 100 + 1e-9)) + '%';   // thrown away = 100 − used (as shown)
+const pctR = v => Math.round(v * 100) + '%';
+const fmt = (v, d = 0) => v.toLocaleString('en-US', {maximumFractionDigits: d, minimumFractionDigits: d});
+const GROUP = {'35Hz12kN': ['A', '2,100 rpm · 12 kN (heaviest load)'], '37.5Hz11kN': ['B', '2,250 rpm · 11 kN'],
+               '40Hz10kN': ['C', '2,400 rpm · 10 kN (lightest load)']};
+const conds = Object.keys(GROUP);
+const PART = {outer_race: 'Outer ring', inner_race: 'Inner ring', ball: 'Balls', cage: 'Cage'};
+
+const n = B.length;
+const minutes = B.reduce((s, b) => s + b.life, 0);
+const ratio = P.cbm_avg_life_used / P.fixed_avg_life_used;               // work per bearing
+const fewer = 1 - P.fixed_avg_life_used / P.cbm_avg_life_used;           // bearings saved for the same work
+const wasteF = 1 - P.fixed_avg_life_used, wasteM = 1 - P.cbm_avg_life_used;
+const wasteCut = 1 - wasteM / wasteF;
+const leads = M.onset.filter(o => o.warning_lead_min != null);
+const med = a => { const s = [...a].sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
+const medLead = med(leads.map(o => o.warning_lead_min)), medLeadFrac = med(leads.map(o => o.warning_lead_frac));
+const named = M.fault_check.filter(f => f.named), correct = named.filter(f => f.match).length;
+const spread = conds.map(c => { const L = B.filter(b => b.condition === c).map(b => b.life);
+  return {c, min: Math.min(...L), max: Math.max(...L), x: Math.max(...L) / Math.min(...L)}; });
+const maxSpread = spread.reduce((a, s) => s.x > a.x ? s : a);
+// rated life L10 (ISO 281) per test condition, hours, as listed by Lei et al. (2019), Table 3
+const L10 = {'35Hz12kN': [5.600, 9.677], '37.5Hz11kN': [6.786, 11.726], '40Hz10kN': [8.468, 14.632]};
+const hm = m => { const h = Math.floor(m / 60), r = Math.round(m % 60); return h ? `${h} h ${r} min` : `${r} min`; };
+const rated = conds.map(c => { const L = B.filter(b => b.condition === c).map(b => b.life);
+  const [lo, hi] = L10[c];
+  return {c, lo, hi, min: Math.min(...L), max: Math.max(...L), n: L.length,
+          below: L.filter(m => m / 60 < lo).length, above: L.filter(m => m / 60 > hi).length}; });
+const sum = (a, k) => a.reduce((t, r) => t + r[k], 0);
+const ratedMaxX = Math.max(...rated.map(r => r.max / 60 / r.hi));
+const Me = M.methods;
+// ---------- Finding 7: cost of replacing early vs letting a bearing break ----------
+const MARGIN = (M.settings && M.settings.MARGIN_MIN) || 3;              // a call < 3 min before failure counts as a failure
+const L10_LOW_H = Object.fromEntries(Object.entries(L10).map(([c, r]) => [c, r[0]])); // lower ISO 281 rated life (table above)
+// cost per bearing-life for one bearing: 1 / (share of life used) if replaced in time, k if it broke first
+const cyc = (T, L, k) => (T != null && T <= L - MARGIN) ? L / T : k;
+const costMon = k => R.reduce((s, p) => s + (p.cbm_failed ? k : 1 / p.cbm_life_used), 0) / R.length;
+const costTeam = k => R.reduce((s, p) => s + (p.fixed_failed ? k : 1 / p.fixed_life_used), 0) / R.length;
+const costL10 = k => B.reduce((s, b) => s + cyc(L10_LOW_H[b.condition] * 60, b.life, k), 0) / B.length;
+// fixed interval re-tuned for each cost ratio, leave-one-bearing-out within each test condition
+const costTuned = k => B.reduce((s, b) => {
+  const others = B.filter(o => o.condition === b.condition && o.id !== b.id).map(o => o.life);
+  let bestT = 5, best = Infinity;
+  for (let T = 5; T <= Math.max(...others); T++) {
+    const c = others.reduce((a, L) => a + cyc(T, L, k), 0);
+    if (c < best) { best = c; bestT = T; }
+  }
+  return s + cyc(bestT, b.life, k);
+}, 0) / B.length;
+const COST_K = [1, 1.5, 2, 3, 5, 7, 10, 15, 20, 30, 50, 70, 100];
+const costRows = COST_K.map(k => ({k, mon: costMon(k), tuned: costTuned(k), team: costTeam(k), l10: costL10(k)}));
+const saving = k => { const r = costRows.find(x => x.k === k); return 1 - r.mon / Math.min(r.tuned, r.team, r.l10); };
+const s2 = saving(2), s5to20 = [5, 10, 20].map(saving), sLo = Math.min(...s5to20), sHi = Math.max(...s5to20);
+// threshold sweep: where is the monitor's cost lowest? (same threshold for all bearings, in-sample)
+const TH = [0.3, 0.35, 0.4, 0.45, 0.5, 0.55, 0.6, 0.65, 0.7, 0.75, 0.8, 0.85, 0.9];
+const monAt = (b, th) => { const g = b.healthy_g * Math.pow(b.fail_g / b.healthy_g, th);
+  const i = b.s.peak.findIndex(p => p >= g); return i < 0 ? null : b.s.minute[i]; };
+const sweepCost = (th, k) => B.reduce((s, b) => s + cyc(monAt(b, th), b.life, k), 0) / B.length;
+const bestTh = [2, 10, 50].map(k => TH.reduce((a, th) => sweepCost(th, k) < sweepCost(a, k) ? th : a));
+const thL = R.map(p => p.theta), thLearned = Math.min(...thL) === Math.max(...thL) ? Math.min(...thL).toFixed(2) : `${Math.min(...thL).toFixed(2)}–${Math.max(...thL).toFixed(2)}`;
+const thTxt = [...new Set(bestTh)].map(t => t.toFixed(2)).join('–');
+const COST_LINES = [['l10', 'Replace at rated life L10', 'var(--critical)', 2], ['team', 'Fixed schedule (our rule)', 'var(--fixed)', 2],
+  ['tuned', 'Fixed schedule, re-tuned for each cost ratio', 'var(--serious)', 2], ['mon', 'AI monitor', 'var(--mon)', 3.5]];
+
+// ---------- chart 6: cost vs how expensive a breakdown is ----------
+function costChart(W) {
+  const top = 12, left = 40, right = 12, bottom = 40, H = 300, yMax = 40;
+  const X = k => left + Math.log10(k) / 2 * (W - left - right);
+  const Y = v => top + (H - top - bottom) * (1 - Math.min(v, yMax) / yMax);
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Cost per bearing-life versus how much more a breakdown costs than a planned replacement">`;
+  [0, 10, 20, 30, 40].forEach(v => s += `<line x1="${left}" x2="${W - right}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--grid)"/>
+    <text x="${left - 6}" y="${Y(v) + 4}" text-anchor="end" font-size="12" fill="var(--ink-3)">${v}</text>`);
+  [1, 2, 5, 10, 20, 50, 100].forEach(k => s += `<text x="${X(k)}" y="${H - bottom + 18}" text-anchor="middle" font-size="12" fill="var(--ink-3)">${k}×</text>`);
+  s += `<text x="${(left + W - right) / 2}" y="${H - 4}" text-anchor="middle" font-size="12" fill="var(--ink-2)">cost of one breakdown ÷ cost of one planned replacement (log scale)</text>`;
+  COST_LINES.forEach(([key, name, col, w]) => {
+    s += `<path d="${costRows.map((r, i) => `${i ? 'L' : 'M'}${X(r.k).toFixed(1)},${Y(r[key]).toFixed(1)}`).join('')}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linejoin="round"/>`;
+    costRows.forEach(r => s += `<circle cx="${X(r.k)}" cy="${Y(r[key])}" r="7" fill="transparent"
+      data-tip="<b>${name}</b><br>Breakdown = ${r.k}× a planned swap<br>${fmt(r[key], 1)} units per bearing-life${r[key] > yMax ? ' (above the chart)' : ''}"/>`);
+  });
+  return s + '</svg>';
+}
+
+// ---------- tooltip ----------
+const tip = document.getElementById('tip');
+const showTip = (e, html) => { tip.innerHTML = html; tip.style.opacity = 1;
+  const r = tip.getBoundingClientRect(); let x = e.clientX + 14, y = e.clientY + 14;
+  if (x + r.width > innerWidth - 8) x = e.clientX - r.width - 14; if (y + r.height > innerHeight - 8) y = e.clientY - r.height - 14;
+  tip.style.left = x + 'px'; tip.style.top = y + 'px'; };
+const hideTip = () => tip.style.opacity = 0;
+const bindTips = root => root.querySelectorAll('[data-tip]').forEach(el => {
+  if (el.dataset.bound) return; el.dataset.bound = 1;
+  el.addEventListener('mousemove', e => showTip(e, el.dataset.tip)); el.addEventListener('mouseleave', hideTip); });
+
+// ---------- chart 1: lifetime spread (log scale strip) ----------
+function lifeChart(W) {
+  const narrow = W < 520, rowH = 58, top = 14, left = 28, right = narrow ? 104 : 150, H = top + rowH * 3 + 34;
+  const lo = Math.log10(30), hi = Math.log10(3000), X = v => left + (Math.log10(v) - lo) / (hi - lo) * (W - left - right);
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Lifetime of each bearing by test group, log scale">`;
+  (narrow ? [30, 300, 3000] : [30, 100, 300, 1000, 3000]).forEach(t => { s += `<line x1="${X(t)}" x2="${X(t)}" y1="${top}" y2="${top + rowH * 3}" stroke="var(--grid)"/>
+    <text x="${X(t)}" y="${top + rowH * 3 + 18}" text-anchor="middle" font-size="12" fill="var(--ink-3)">${t >= 1000 ? fmt(t) : t}</text>`; });
+  s += `<text x="${(left + W - right) / 2}" y="${H - 2}" text-anchor="middle" font-size="12" fill="var(--ink-2)">minutes until failure (log scale)</text>`;
+  conds.forEach((c, i) => {
+    const y = top + rowH * i + rowH / 2, sp = spread[i], bs = B.filter(b => b.condition === c);
+    s += `<text x="0" y="${y + 5}" font-size="14" font-weight="700" fill="var(--ink)">${GROUP[c][0]}</text>
+      <line x1="${X(sp.min)}" x2="${X(sp.max)}" y1="${y}" y2="${y}" stroke="var(--axis)" stroke-width="2"/>`;
+    bs.forEach(b => s += `<circle cx="${X(b.life)}" cy="${y}" r="8" fill="var(--mon)" stroke="var(--surface)" stroke-width="2"
+      data-tip="<b>Bearing ${nice(b.id)}</b><br>Group ${GROUP[c][0]} · ${GROUP[c][1]}<br>Failed after ${fmt(b.life)} min"/>`);
+    s += `<text x="${W - right + 14}" y="${y - 2}" font-size="13" font-weight="700" fill="var(--ink)">${fmt(sp.x, 0)}× spread</text>
+      <text x="${W - right + 14}" y="${y + 15}" font-size="12" fill="var(--ink-2)">${fmt(sp.min)}–${fmt(sp.max)} min</text>`;
+  });
+  return s + '</svg>';
+}
+
+// ---------- chart 2: when the warning came ----------
+function warnChart() {
+  let h = '';
+  conds.forEach(c => {
+    h += `<div class="grp">Group ${GROUP[c][0]}</div>`;
+    B.filter(b => b.condition === c).forEach(b => {
+      const o = M.onset.find(x => x.bearing === b.id);
+      const f = o.onset == null ? 1 : o.onset / b.life;
+      const tipTxt = o.onset == null ? `<b>Bearing ${nice(b.id)}</b><br>No early warning: it broke suddenly`
+        : `<b>Bearing ${nice(b.id)}</b><br>Warning at minute ${o.onset} of ${b.life}<br>${o.warning_lead_min} min (${pctR(o.warning_lead_frac)} of its life) before failure`;
+      h += `<div class="wrow" data-tip="${tipTxt}"><span>Bearing ${nice(b.id)}</span>
+        <div class="track"><div class="seg" style="width:${f * 100}%;background:var(--good)"></div>${o.onset == null ? '' :
+        `<div class="seg" style="width:${(1 - f) * 100}%;background:var(--warning);border-left:2px solid var(--surface)"></div>`}</div>
+        <span class="lead">${o.onset == null ? '<span class="bad">no warning</span>' : `${fmt(o.warning_lead_min)} min warning`}</span></div>`;
+    });
+  });
+  return h;
+}
+
+// ---------- chart 3: life used per bearing, fixed vs monitor ----------
+function usedChart(W) {
+  const rowH = 28, top = 8, left = W < 520 ? 44 : 96, right = 16, H = top + rowH * n + 40;
+  const X = v => left + v * (W - left - right);
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Share of life used per bearing, fixed schedule versus monitor">`;
+  [0, .25, .5, .75, 1].forEach(t => s += `<line x1="${X(t)}" x2="${X(t)}" y1="${top}" y2="${top + rowH * n}" stroke="var(--grid)"/>
+    <text x="${X(t)}" y="${top + rowH * n + 18}" text-anchor="middle" font-size="12" fill="var(--ink-3)">${t * 100}%</text>`);
+  s += `<text x="${(left + W - right) / 2}" y="${H - 2}" text-anchor="middle" font-size="12" fill="var(--ink-2)">share of the bearing’s life used before it was replaced</text>`;
+  B.forEach((b, i) => {
+    const p = pol[b.id], y = top + rowH * i + rowH / 2;
+    const fv = p.fixed_failed ? 1 : p.fixed_life_used, mv = p.cbm_failed ? 1 : p.cbm_life_used;
+    const mk = (v, failed, col, who, at) => failed
+      ? `<g data-tip="<b>Bearing ${nice(b.id)}</b> · ${who}<br>Broke in service${at ? ` (call came at minute ${at} of ${b.life}, too late)` : ''}">
+          <circle cx="${X(1)}" cy="${y}" r="11" fill="transparent"/><path d="M${X(1) - 6} ${y - 6}l12 12M${X(1) + 6} ${y - 6}l-12 12" stroke="var(--critical)" stroke-width="3" stroke-linecap="round"/></g>`
+      : `<circle cx="${X(v)}" cy="${y}" r="7.5" fill="${col}" stroke="var(--surface)" stroke-width="2"
+          data-tip="<b>Bearing ${nice(b.id)}</b> · ${who}<br>Replaced at minute ${who === 'Fixed schedule' ? p.fixed_replace_at : p.cbm_replace_at} of ${b.life}<br>${pctF(v)} of its life used"/>`;
+    s += `<text x="0" y="${y + 4}" font-size="13" fill="var(--ink)">${W < 520 ? '' : 'Bearing '}${nice(b.id)}</text>
+      <line x1="${X(Math.min(fv, mv))}" x2="${X(Math.max(fv, mv))}" y1="${y}" y2="${y}" stroke="var(--axis)" stroke-width="2"/>
+      ${mk(fv, p.fixed_failed, 'var(--fixed)', 'Fixed schedule')}${mk(mv, p.cbm_failed, 'var(--mon)', 'AI monitor', p.cbm_late ? p.cbm_replace_at : null)}`;
+  });
+  return s + '</svg>';
+}
+
+// ---------- chart 4: waste ----------
+const wasteBars = () => [['Fixed schedule', P.fixed_avg_life_used, 'var(--fixed)'], ['AI monitor', P.cbm_avg_life_used, 'var(--mon)']]
+  .map(([nm, u, c]) => `<div class="hbar" data-tip="<b>${nm}</b><br>${pctF(u)} of life used on average<br>${pctW(u)} thrown away"><span class="name">${nm}</span>
+    <div class="track"><div class="seg" style="width:${u * 100}%;background:${c}"></div><div class="seg" style="width:${(1 - u) * 100}%;background:repeating-linear-gradient(45deg,var(--muted-bar) 0 5px,var(--axis) 5px 7px)"></div></div>
+    <span class="val">${pctW(u)}</span></div>`).join('');
+
+// ---------- chart 5: remaining-life error ----------
+const rulBars = () => [['age', 'Age only (calendar)'], ['trend', 'Damage-trend line'], ['learned', 'Learned AI model']]
+  .map(([k, nm]) => `<div class="hbar" data-tip="<b>${nm}</b><br>Average error: ${pctR(Me[k].nmae)} of the bearing’s life${k === 'trend' ? `<br>Only gives an answer ${pctR(Me[k].availability)} of the time` : ''}">
+    <span class="name">${nm}</span><div class="track"><div class="seg" style="width:${Me[k].nmae * 100}%;background:${k === 'age' ? 'var(--fixed)' : 'var(--mon)'}"></div></div>
+    <span class="val">${pctR(Me[k].nmae)}</span></div>`).join('');
+
+const faultCells = () => M.fault_check.map(f => `<div class="fault"><b>Bearing ${nice(f.bearing)}</b>
+  ${f.named ? `Said: ${PART[f.named]}<br>` : '<span class="mute">No clear call</span><br>'}Found: ${f.truth}<br>
+  ${f.named ? (f.match ? '<span class="ok">✓ right part</span>' : '<span class="bad">✕ wrong part</span>') : '<span class="mute">—</span>'}</div>`).join('');
+
+const misses = R.filter(p => p.cbm_failed).map(p => nice(p.bearing));
+const fixedFails = R.filter(p => p.fixed_failed).map(p => nice(p.bearing));
+
+// ---------- page ----------
+app.innerHTML = `
+<header class="top"><span>Fixathon 2026 · Energy &amp; Sustainable Industry · Track 2 (ABB), Alternative B</span>
+  <span><a href="results-at-a-glance.html">Results at a glance</a> · <a href="operator-analyst-view.html">Operator/Analyst view</a></span></header>
+
+<div class="cover">
+  <p class="kicker">Report · AI for sustainable industry</p>
+  <h1>Listening to machines: AI that lets industrial bearings live their whole life</h1>
+  <p class="lede">We taught a model to read the vibration of rolling bearings and say when each one actually needs replacing.
+  On ${n} bearings run until they broke, it used <b>${pctF(P.cbm_avg_life_used)}</b> of each bearing’s life instead of
+  <b>${pctF(P.fixed_avg_life_used)}</b> under a fixed schedule, with fewer breakdowns. This report explains what that means for
+  materials, energy and reliability, and what it would take to use it in a real plant.</p>
+  <p class="byline"><b>Team:</b> Ziyi (Avery) Guo · Wilbert Fischer · Jinhui (Hazel) Li</p>
+  <p class="byline" style="margin-top:4px">Data: XJTU-SY run-to-failure bearing tests (${fmt(minutes)} one-minute vibration recordings) ·
+  Evaluation: every result is for a bearing the model had not seen.</p>
+  <nav class="toc card"><b>Contents</b><ol>
+    <li><a href="#summary">Summary</a></li><li><a href="#brief">The brief and our answer</a></li>
+    <li><a href="#problem">Why bearings are a sustainability problem</a></li><li><a href="#data">What the data shows</a></li>
+    <li><a href="#how">How the AI decides</a></li><li><a href="#findings">Findings</a></li>
+    <li><a href="#impact">Sustainability impact</a></li><li><a href="#plant">From lab to plant</a></li>
+    <li><a href="#limits">Limits</a></li><li><a href="#sources">Method and sources</a></li></ol></nav>
+</div>
+
+<section id="summary">
+  <h2><span class="num-h">1</span>Summary</h2>
+  <div class="kpis">
+    <div class="card kpi"><div class="v">${fmt(ratio, 1)}<small>×</small></div><div class="l">more work per bearing</div><div class="c">${pctF(P.cbm_avg_life_used)} vs ${pctF(P.fixed_avg_life_used)} of life used</div></div>
+    <div class="card kpi"><div class="v">−${pctR(fewer)}</div><div class="l">replacement bearings</div><div class="c">for the same running time</div></div>
+    <div class="card kpi"><div class="v">${P.cbm_failures}<small> vs ${P.fixed_failures}</small></div><div class="l">bearings broke in service</div><div class="c">AI monitor vs fixed schedule, of ${n}</div></div>
+    <div class="card kpi"><div class="v">${correct}<small> of ${named.length}</small></div><div class="l">right part named</div><div class="c">checked against post-test inspection</div></div>
+  </div>
+  <ul class="find">
+    <li><b>Bearings don’t wear out on a timetable.</b> Under identical speed and load, lifetimes in one group ranged from
+      ${fmt(maxSpread.min)} to ${fmt(maxSpread.max)} minutes, a ${fmt(maxSpread.x, 0)}× spread. A calendar schedule has to be set for the weakest
+      bearing, so it throws away most of the life of the rest.</li>
+    <li><b>Damage announces itself.</b> ${leads.length} of ${n} bearings showed a clear rise in vibration before failing. The typical
+      warning came ${fmt(medLead)} minutes, or ${pctR(medLeadFrac)} of the bearing’s life, ahead of failure.</li>
+    <li><b>Acting on the signal saves material and avoids breakdowns.</b> Replacing when the monitor says so cut the share of life
+      thrown away from ${pctW(P.fixed_avg_life_used)} to ${pctW(P.cbm_avg_life_used)}, a ${pctR(wasteCut)} reduction, while failures in service fell from ${P.fixed_failures} to ${P.cbm_failures}.</li>
+    <li><b>It holds up on cost, too.</b> Once a breakdown costs at least twice a planned replacement, replacing on condition is the
+      cheapest policy: ${Math.round(sLo * 100)}–${pctR(sHi)} cheaper than the best calendar when a breakdown costs 5–20 times as much (Finding 7).</li>
+    <li><b>It is honest about what it can’t do.</b> One bearing failed suddenly with no warning, and countdown estimates of remaining
+      life are still rough (±${pctR(Me.learned.nmae)} of life). The replacement call therefore uses the damage level, not a countdown.</li>
+  </ul>
+  <div class="means green"><div class="t">The sustainability point</div>
+    <p>The greenest bearing is the one you don’t have to make. Using each part for its full life, without letting it break,
+    reduces steel, manufacturing energy and logistics, and avoids the damage, scrap and emergency work that come with a breakdown.
+    The AI makes that possible because it replaces a guess (the calendar) with a measurement (the bearing’s own vibration).</p></div>
+</section>
+
+<section id="brief">
+  <h2><span class="num-h">2</span>The brief and our answer</h2>
+  <p>The Fixathon’s Energy &amp; Sustainable Industry challenge asks how AI can help industry produce what society needs with less
+  energy, fewer materials and less waste. Track 2, set with ABB, offers Alternative B: <i>extend the life of industrial equipment</i>.
+  It points at a double waste: equipment that fails unexpectedly causes costly downtime, and equipment replaced too early wastes
+  materials and useful life. Teams are asked to use sensor data to understand equipment condition and estimate when maintenance
+  is actually needed, and to make the result understandable to an operator rather than just a model score.</p>
+  <div class="card tbl-scroll"><table>
+    <thead><tr><th>The brief asks for</th><th>What we built</th><th>Evidence in this report</th></tr></thead>
+    <tbody>
+      <tr><td>Use sensor data to understand equipment condition</td><td>Vibration features per minute; each bearing compared with its own healthy baseline</td><td>Section 5, Finding 1</td></tr>
+      <tr><td>Estimate when maintenance or replacement is actually needed</td><td>Four-level status: All good → Watch → Plan replacement → Replace now</td><td>Findings 2–4</td></tr>
+      <tr><td>Extend equipment lifetime</td><td>Replace on condition instead of on a fixed schedule</td><td>${pctF(P.cbm_avg_life_used)} vs ${pctF(P.fixed_avg_life_used)} of life used</td></tr>
+      <tr><td>Understandable for an operator</td><td>Traffic-light status, plain-language actions, replay of each bearing</td><td><a href="results-at-a-glance.html">Results at a glance</a></td></tr>
+      <tr><td>Test on bearings held out of training, report error and uncertainty</td><td>Leave-one-bearing-out testing for every number; remaining life shown with a range</td><td>Finding 6, Section 10</td></tr>
+      <tr><td>Fault type vs remaining life are different questions</td><td>Both are answered separately: which part is failing, and how far gone it is</td><td>Findings 5–6</td></tr>
+      <tr><td>Lab results need field validation</td><td>A pilot plan with what to measure</td><td>Sections 8–9</td></tr>
+    </tbody></table></div>
+</section>
+
+<section id="problem">
+  <h2><span class="num-h">3</span>Why bearings are a sustainability problem</h2>
+  <p>Rolling bearings sit inside almost every rotating machine: electric motors, pumps, fans, compressors, conveyors, gearboxes and
+  wind turbines. They are small and cheap compared with the machine around them, but they decide when that machine stops.</p>
+  <div class="context">
+    <div class="card"><div class="v">&gt;40%</div><div class="d">of the world’s electricity is used by electric-motor-driven systems (Waide &amp; Brunner, IEA, 2011). Keeping them running well matters for the whole energy system.</div></div>
+    <div class="card"><div class="v">41–44%</div><div class="d">of large-motor failures are bearing failures: 44% in the IEEE survey of 1,141 industrial motors, 41% in EPRI’s study of 4,797 power-plant motors (IEEE, 1985).</div></div>
+    <div class="card"><div class="v">2 ways</div><div class="d">to waste a bearing: change it too early, or let it run until it breaks. Today’s practice sits between the two by guesswork.</div></div>
+  </div>
+  <p style="margin-top:14px">The same IEEE survey found that bearings “by far led all other individual components” in failures, and that
+  two-thirds of all motor failures were discovered during normal operation rather than during testing or maintenance. In other words,
+  most failures are found only once the machine stops. That is the gap continuous monitoring closes.</p>
+  <div class="two">
+    <div class="card waste"><span class="tag early">Replaced too early</span><h3>Good parts in the scrap bin</h3><ul>
+      <li>New steel, forging, grinding and heat treatment for a part that wasn’t needed</li>
+      <li>Transport, packaging and stock of spares</li>
+      <li>Extra planned stops, technician hours and the risk of fitting errors each time a machine is opened</li></ul></div>
+    <div class="card waste"><span class="tag late">Replaced too late</span><h3>Breakdowns spread the damage</h3><ul>
+      <li>Unplanned stops that idle a whole line and waste the energy already put into half-finished products</li>
+      <li>Secondary damage to shafts, housings, seals and motor windings: far more material than the bearing itself</li>
+      <li>Emergency logistics, express spare parts and, in the worst case, safety incidents</li></ul></div>
+  </div>
+  <div class="means"><div class="t">What this means</div>
+    <p>A fixed schedule is a guess that has to be cautious, so most parts are changed while still healthy, and the few weak ones still break
+    early. Both kinds of waste come from the same missing piece of information: <b>how worn this particular bearing actually is</b>.
+    That is the piece the AI supplies.</p></div>
+</section>
+
+<section id="data">
+  <h2><span class="num-h">4</span>What the data shows</h2>
+  <p>The XJTU-SY dataset (Xi’an Jiaotong University with Changxing Sumyoung Technology) records ${n} identical ball bearings on a test rig,
+  each run until it failed, under three speed and load settings. Every minute, accelerometers recorded 1.28 seconds of vibration at
+  25,600 samples per second in two directions. In total that is ${fmt(minutes)} recordings. Because the rig speeds up wear, a “minute”
+  here stands for much longer running time in a real machine, so the results are read as <b>shares of each bearing’s life</b>.</p>
+  <figure class="card chart">
+    <div class="legend"><span><i style="background:var(--mon)"></i>one bearing, placed at the minute it failed</span></div>
+    <div class="svgbox" data-chart="life"></div>
+    <figcaption><b>Figure 1. Same machine, same load, very different lifetimes.</b>
+      ${conds.map((c, i) => `Group ${GROUP[c][0]}: ${GROUP[c][1]}`).join('; ')}. Hover a dot for details.</figcaption>
+  </figure>
+  <div class="means"><div class="t">What this means</div>
+    <p>Even in a controlled lab, bearings of the same type under the same conditions fail at very different times: the longest-lived
+    bearing in group ${GROUP[maxSpread.c][0]} lasted ${fmt(maxSpread.x, 0)} times longer than the shortest. In a factory, where
+    lubrication, alignment and load vary even more, the spread is wider still. Any rule based on age alone must either accept failures
+    or replace most bearings long before they are worn. <b>This variability is exactly where condition monitoring creates value.</b></p></div>
+
+  <h3>Rated life doesn’t predict one bearing</h3>
+  <p>Bearing makers give a standard <b>rated life (L10, ISO 281)</b>: the running time that 90% of identical bearings should reach under a
+  given load and speed. The dataset authors list it for each test setting next to every bearing’s actual life (Lei et al., 2019):</p>
+  <div class="card tbl-scroll" style="padding:6px 14px"><table>
+    <tr><th>Group</th><th>Rated life (L10)</th><th>Actual lives</th><th>Failed before rating</th><th>Outlived rating</th></tr>
+    ${rated.map(r => `<tr><td>${GROUP[r.c][0]} · ${GROUP[r.c][1].split(' (')[0]}</td><td>${fmt(r.lo, 1)}–${fmt(r.hi, 1)} h</td>
+      <td>${hm(r.min)} to ${hm(r.max)}</td><td>${r.below} of ${r.n}</td><td>${r.above} of ${r.n}</td></tr>`).join('')}
+  </table></div>
+  <div class="means"><div class="t">What this means</div>
+    <p>The rating misses in both directions. ${sum(rated, 'below')} of the ${n} bearings failed before even the low end of their rated life,
+    while ${sum(rated, 'above')} outlived the high end, one by ${fmt(ratedMaxX, 1)} times; only ${n - sum(rated, 'below') - sum(rated, 'above')}
+    ended inside the rated range. The dataset authors draw the same conclusion we do: differences in
+    material, machining and heat treatment make bearings from the same maker and even the same batch stray far from their rating, so a
+    life calculated from large-sample averages cannot judge one individual machine. When the rating is longer than the real life, the
+    result is unplanned stops and accidents; when it is shorter, bearings are replaced too early, wasting resources and raising costs
+    (Lei et al., 2019). <b>Both are the waste this report sets out to cut.</b></p>
+    <p class="small" style="margin-top:8px">The test rig deliberately speeds up wear, so the comparison shows how widely individual bearings
+    scatter around one rating, not how accurate ratings are in normal service.</p></div>
+</section>
+
+<section id="how">
+  <h2><span class="num-h">5</span>How the AI decides</h2>
+  <ol class="path">
+    <li><b>Listen.</b><span>Each minute of vibration is condensed into a few numbers: overall shaking level, how spiky it is, and how much
+      energy appears at the four “fingerprint” frequencies at which a damaged outer ring, inner ring, ball or cage repeats its impact.</span></li>
+    <li><b>Compare with itself.</b><span>The first ten minutes set each bearing’s own normal. A sustained rise above that normal is an early
+      warning. Comparing a bearing with itself, rather than with a fixed limit, makes the method transferable to other machines.</span></li>
+    <li><b>Measure the damage.</b><span>The smoothed peak vibration is placed on a scale from “healthy” to the level at which the other bearings
+      failed. Halfway to the replacement level means <i>Plan replacement</i>; reaching it means <i>Replace now</i>.</span></li>
+    <li><b>Learn the thresholds from other bearings, test on a new one.</b><span>For each bearing, the failure level and the replacement
+      threshold were learned only from the other ${n - 1}. The model never saw the bearing it was judged on, which is how it would meet a new machine.</span></li>
+  </ol>
+  <div class="means"><div class="t">Why this design</div>
+    <p>We chose a transparent model over a black box. Every status change can be explained in one sentence (“vibration is three times its
+    normal level and rising”), which is what operators and maintenance planners need to trust a call to stop a machine.
+    The features are simple statistics plus one spectrum per reading, light enough for a small edge device, so the monitoring itself should have a small energy footprint (not yet measured on hardware).</p></div>
+</section>
+
+<section id="findings">
+  <h2><span class="num-h">6</span>Findings</h2>
+
+  <h3>Finding 1 · Damage announces itself, usually well in advance</h3>
+  <figure class="card chart">
+    <div class="legend"><span><i class="sq" style="background:var(--good)"></i>running normally</span>
+      <span><i class="sq" style="background:var(--warning)"></i>after the first early warning</span></div>
+    ${warnChart()}
+    <figcaption><b>Figure 2. When the first warning came, as a share of each bearing’s life.</b> Each bar runs from start to failure.</figcaption>
+  </figure>
+  <div class="means"><div class="t">What this means</div>
+    <p>${leads.length} of ${n} bearings gave a warning, with a typical lead of ${fmt(medLead)} minutes (${pctR(medLeadFrac)} of life).
+    Lead time is what turns a breakdown into a planned job: the spare can be ordered by normal freight instead of express, the work can be
+    combined with other maintenance in one stop, and production can be scheduled around it. Bearing 1-4 is the exception: its cage broke
+    suddenly with no gradual build-up, a reminder that monitoring lowers the risk of surprise failures but does not remove it.</p></div>
+
+  <h3>Finding 2 · Using the whole life of each part</h3>
+  <figure class="card chart">
+    <div class="legend"><span><i style="background:var(--fixed)"></i>Fixed schedule</span><span><i style="background:var(--mon)"></i>AI monitor</span>
+      <span><svg width="12" height="12" viewBox="0 0 12 12" style="vertical-align:-1px;margin-right:6px"><path d="M1 1l10 10M11 1L1 11" stroke="var(--critical)" stroke-width="2.5" stroke-linecap="round"/></svg>broke in service</span></div>
+    <div class="svgbox" data-chart="used"></div>
+    <figcaption><b>Figure 3. How much of each bearing’s life was used before replacement.</b> Fixed schedule: replace every bearing at the
+      shortest lifetime seen among the other bearings in its group. AI monitor: replace at “Replace now”.</figcaption>
+  </figure>
+  <div class="means"><div class="t">What this means</div>
+    <p>The fixed schedule swaps long-lived bearings after a small fraction of their life: bearings 3-1 and 3-2 would have been
+    replaced at under 5% of what they could give. The monitor lets each bearing run until its own vibration says it is worn, using
+    ${pctF(P.cbm_avg_life_used)} of life on average. On the ${R.filter(p => !p.fixed_failed && !p.cbm_failed).length} bearings that neither policy lost,
+    the difference is ${pctF(P.both_ok_fixed_used)} versus ${pctF(P.both_ok_cbm_used)}.</p></div>
+
+  <h3>Finding 3 · Less life thrown away</h3>
+  <figure class="card chart">
+    <div class="legend"><span><i class="sq" style="background:var(--mon)"></i>life used</span>
+      <span><i class="sq" style="background:repeating-linear-gradient(45deg,var(--muted-bar) 0 5px,var(--axis) 5px 7px)"></i>life thrown away</span></div>
+    ${wasteBars()}
+    <figcaption><b>Figure 4. Average share of each bearing’s life thrown away at replacement</b> (right-hand number). Bearings that broke count as fully used.</figcaption>
+  </figure>
+  <div class="means"><div class="t">What this means</div>
+    <p>Wasted life falls by ${pctR(wasteCut)}. Put another way, each bearing does ${fmt(ratio, 1)} times as much work before it is changed,
+    so the same running time needs about <b>${pctR(fewer)} fewer new bearings</b>: less steel to produce, less energy to manufacture and ship them,
+    and fewer stops to fit them.</p></div>
+
+  <h3>Finding 4 · Fewer breakdowns, not more</h3>
+  <p>Using parts longer only counts as a gain if it doesn’t cause more failures. It didn’t. The fixed schedule let ${P.fixed_failures} bearings
+  break (${fixedFails.join(', ')}), because no one knows in advance which bearing will be the weak one. The monitor lost ${P.cbm_failures}
+  (${misses.join(', ')}): the sudden cage fracture above, and one bearing that wore out in 52 minutes where the replace call came only
+  2 minutes before failure, too late to count as a safe stop.</p>
+  <div class="means"><div class="t">What this means</div>
+    <p>Condition-based replacement removes the trade-off between “safe” and “efficient” that a calendar forces on a plant. The remaining
+    misses point to the next improvements: a faster alarm for very fast-wearing bearings, and a second sensor type (for example motor current
+    or temperature) for faults like cage fractures that don’t build up gradually in vibration.</p></div>
+
+  <h3>Finding 5 · Naming the failing part points to the root cause</h3>
+  <div class="card">
+    <p class="small" style="margin:0">The model names a part when one fault frequency stands out clearly. Its call is compared with what the
+      dataset’s authors found when they opened each bearing after the test.</p>
+    <div class="faults">${faultCells()}</div>
+  </div>
+  <div class="means"><div class="t">What this means</div>
+    <p>The model named the right part on ${correct} of ${named.length} bearings where it made a call. This matters for sustainability beyond
+    one replacement: outer-ring damage often points to load or mounting problems, inner-ring damage to fit or lubrication, cage damage to
+    lubrication or speed. The IEEE survey likewise names high vibration and poor lubrication as significant causes of motor failure. Fixing the cause makes the <i>next</i> bearing last longer, so the gain compounds over time.</p></div>
+
+  <h3>Finding 6 · Remaining-life countdowns: useful context, not yet a trigger</h3>
+  <figure class="card chart">
+    <div class="legend"><span><i class="sq" style="background:var(--fixed)"></i>baseline (age only)</span><span><i class="sq" style="background:var(--mon)"></i>uses vibration</span></div>
+    ${rulBars()}
+    <figcaption><b>Figure 5. Average error of the remaining-life estimate, as a share of the bearing’s life</b> (lower is better), on bearings not seen in training.</figcaption>
+  </figure>
+  <div class="means"><div class="t">What this means</div>
+    <p>Reading vibration more than halves the error of an age-only guess (${pctR(Me.age.nmae)} → ${pctR(Me.learned.nmae)}), but an error of a
+    third of a bearing’s life is too large to schedule a stop on, and the learned model’s 80% range contained the true value only
+    ${pctR(Me.learned.coverage80)} of the time. We therefore show the countdown as background information and let the damage level drive the
+    decision. Being clear about this is part of making AI trustworthy in industry.</p></div>
+
+  <h3>Finding 7 · Cheapest once a breakdown costs twice a planned replacement</h3>
+  <figure class="card chart">
+    <div class="legend"><span><i style="background:var(--mon)"></i>AI monitor</span>
+      <span><i style="background:var(--serious)"></i>fixed schedule, re-tuned for each cost ratio</span>
+      <span><i style="background:var(--fixed)"></i>fixed schedule (our rule)</span>
+      <span><i style="background:var(--critical)"></i>replace at rated life L10</span></div>
+    <div class="svgbox" data-chart="cost"></div>
+    <figcaption><b>Figure 6. Cost of keeping a machine running for one bearing-life</b>, in units of one planned replacement (lower is better;
+      values above 40 are cut off). A bearing replaced at half its life costs 2 units; one that breaks costs k units. The re-tuned schedule
+      picks, for each bearing and cost ratio, the interval that is cheapest on the other bearings of its group. Hover the lines for values.</figcaption>
+  </figure>
+  <div class="means"><div class="t">What this means</div>
+    <p>Every replacement trades two costs: a planned swap, and an in-service breakdown that brings downtime, emergency repair and secondary
+    damage. Weighing them gives the long-run cost of keeping a machine running, the classic age-replacement view of maintenance. Once a
+    breakdown costs at least twice a planned swap, the monitor is the cheapest policy, beating even a calendar re-tuned for each cost ratio:
+    about ${pctR(s2)} cheaper at 2× and ${Math.round(sLo * 100)}–${pctR(sHi)} cheaper at 5–20×. The replacement threshold the model learned
+    (θ = ${thLearned}) also sits at or right next to the cost minimum (θ ≈ ${thTxt}) for breakdown costs of 2×, 10× and 50×, so the call holds whatever a breakdown really costs on a given site.
+    Only if a breakdown cost no more than a planned swap would running to failure be cheaper.</p></div>
+</section>
+
+<section id="impact">
+  <h2><span class="num-h">7</span>Sustainability impact</h2>
+  <p>The results above translate into environmental benefit through a short chain. The first two links are measured in this study;
+  the last two follow from them and need a field pilot to quantify.</p>
+  <div class="chain">
+    <div class="link"><b>Measure</b><span class="s">Vibration shows each bearing’s real wear</span></div>
+    <div class="link"><b>Decide</b><span class="s">Replace at the right time: ${pctF(P.cbm_avg_life_used)} of life used, ${P.cbm_failures} vs ${P.fixed_failures} failures</span></div>
+    <div class="link out"><b>Use less</b><span class="s">≈${pctR(fewer)} fewer new bearings, so less steel, energy and transport</span></div>
+    <div class="link out"><b>Break less</b><span class="s">Fewer unplanned stops, less secondary damage and scrapped production</span></div>
+  </div>
+
+  <h3>What it could mean for one plant</h3>
+  <p class="muted">An illustrative estimate. Change the assumptions to match a real site; the two shares of life used start at the values measured in this study.</p>
+  <div class="card calc">
+    <div>
+      <div class="field"><label for="c-n">Bearings replaced per year today <output id="o-n"></output></label>
+        <input id="c-n" type="range" min="100" max="10000" step="100" value="1000"><div class="hint">a mid-sized plant with a few hundred motors, pumps and fans</div></div>
+      <div class="field"><label for="c-m">Average mass per bearing <output id="o-m"></output></label>
+        <input id="c-m" type="range" min="0.1" max="20" step="0.1" value="1"><div class="hint">≈0.1 kg small motor · ≈1 kg mid-size motor or pump · 10+ kg large fan or gearbox</div></div>
+      <div class="field"><label for="c-co2">CO₂ per kg of bearing steel <output id="o-co2"></output></label>
+        <input id="c-co2" type="range" min="0.5" max="4" step="0.1" value="1.9"><div class="hint">1.92 kg CO₂ per kg of crude steel is the 2024 world average (worldsteel); ≈0.7 for scrap-based electric-arc steel; higher once machining is added</div></div>
+      <div class="field"><label for="c-u0">Share of life used today <output id="o-u0"></output></label>
+        <input id="c-u0" type="range" min="0.2" max="0.9" step="0.01"><div class="hint">measured here: fixed schedule</div></div>
+      <div class="field"><label for="c-u1">Share of life used with the monitor <output id="o-u1"></output></label>
+        <input id="c-u1" type="range" min="0.2" max="0.95" step="0.01"><div class="hint">measured here: AI monitor</div></div>
+    </div>
+    <div class="res" aria-live="polite">
+      <div class="row"><span class="lbl">Bearings needed per year with the monitor</span><span class="big" id="r-n1"></span></div>
+      <div class="row"><span class="lbl">New bearings avoided per year</span><span class="big" id="r-av"></span></div>
+      <div class="row"><span class="lbl">Bearing steel saved per year</span><span class="big" id="r-st"></span></div>
+      <div class="row"><span class="lbl">CO₂ avoided from steel alone</span><span class="big" id="r-co2"></span></div>
+      <p class="small" style="margin-top:12px">Same running time, fewer replacements: bearings needed = today × (share used today ÷ share used with monitor).
+      The CO₂ figure counts only the steel. It leaves out machining, heat treatment, transport and technician travel (which would add to the saving)
+      and the sensors and computing for monitoring (which would subtract a little). The larger effects, avoided breakdowns, secondary damage
+      and lost production, depend on the site and are not included.</p>
+    </div>
+  </div>
+
+  <h3>Where it fits in the sustainability goals</h3>
+  <div class="sdgs">
+    <div class="card sdg"><div class="n">UN SDG 12</div><b>Responsible consumption and production</b><p>Uses fewer parts and less material for the
+      same output (target 12.2: efficient use of natural resources; 12.5: less waste).</p></div>
+    <div class="card sdg"><div class="n">UN SDG 9</div><b>Industry, innovation and infrastructure</b><p>Makes existing machines more reliable and
+      resource-efficient without replacing them (target 9.4).</p></div>
+    <div class="card sdg"><div class="n">UN SDG 13</div><b>Climate action</b><p>Lowers the embodied emissions of spare parts and of the production
+      lost or repeated after breakdowns.</p></div>
+  </div>
+  <div class="means green"><div class="t">The circular-economy view</div>
+    <p>In the circular economy, keeping a product in use is worth more than recycling it, because recycling still needs energy to melt and
+    re-form the material. Condition monitoring works at that innermost loop: it extends the useful life of parts already installed. It also
+    needs no new machines, only a sensor and software on the equipment a plant already has, so it can scale quickly.</p></div>
+</section>
+
+<section id="plant">
+  <h2><span class="num-h">8</span>From lab to plant</h2>
+  <p>The monitor is meant to run on <b>live data</b>: a sensor on a running machine sends a vibration reading every minute, and the
+  status light updates as each reading arrives. In this study we did not have that. We have no access to sensors on working machines,
+  so every result here comes from recorded lab tests that we replay minute by minute, as the dashboard does, as if they were live.
+  The method needs nothing that only a recording provides: each status uses only the readings up to that minute. The open question
+  is how it behaves on real plant data, with changing load, background noise and gaps in the signal. The steps below take it from
+  replayed lab recordings to live machines.</p>
+  <ol class="path">
+    <li><b>Test under changing conditions first.</b><span>Before any plant trial, re-run the method on Paderborn University’s open
+      run-to-failure dataset: 17 bearings that wore out naturally while their load and speed kept changing, as they do in real machines
+      (Aimiyekagbon, 2024). Vibration rises with load and speed as well as with wear, so the damage level will need to be corrected for the
+      operating condition. Start with the smallest recordings, then extend to all 17.</span></li>
+    <li><b>Retrofit sensing.</b><span>A wireless vibration sensor on each critical motor, pump or fan. Many plants already have one, or have
+      drives that can provide motor current.</span></li>
+    <li><b>Process at the edge.</b><span>The features in this study are cheap to compute (simple statistics and one spectrum per reading), so a small device could
+      send one status per machine instead of raw data.</span></li>
+    <li><b>Show the four lights in tools people already use.</b><span>Operators see All good / Watch / Plan / Replace now on their existing screens;
+      planners get a list of upcoming jobs with the likely failing part.</span></li>
+    <li><b>Close the loop.</b><span>Each replaced bearing is inspected and the finding is logged. That re-tunes thresholds per machine type and builds
+      evidence of the material and downtime saved. It also fills a real gap: plants almost never let machines run until they fail, and
+      companies rarely share monitoring data for commercial reasons, so complete wear-out records from real equipment barely exist
+      (Lei et al., 2019). Logging every replaced bearing builds exactly the data that is missing.</span></li>
+    <li><b>Pilot before scaling.</b><span>Run the monitor in “shadow mode” beside the current schedule on a few dozen machines for a year. Compare
+      parts used, breakdowns and lead time with the same machines’ history before trusting it with decisions.</span></li>
+  </ol>
+</section>
+
+<section id="limits">
+  <h2><span class="num-h">9</span>Limits</h2>
+  <ul class="limits">
+    <li><b>A lab test, sped up.</b> The bearings were worn out in minutes to hours under heavy load. Real machines age over months to years,
+      with more noise from other equipment. The percentages should carry over better than the minutes.</li>
+    <li><b>Constant speed and load.</b> Each XJTU-SY bearing ran at one fixed speed and load. In a plant, both change through the day, and
+      vibration changes with them. We have not yet tested the method under changing conditions; the next step is Paderborn University’s
+      open dataset of 17 bearings run to failure under time-varying load and speed (see section 8).</li>
+    <li><b>“Failure” is a test-stop rule.</b> The dataset authors stopped each test when peak vibration in either direction passed
+      10 times the bearing’s largest value during normal running; some bearings reached about 50 g (Lei et al., 2019). Our failure level
+      (≈30 g) and every “share of life used” figure are measured against that stop point, not against the bearing seizing.</li>
+    <li><b>Only ${n} bearings, all of one type.</b> That is enough to show the idea works, not to certify it. Some design choices were made after
+      looking at all ${n}, so a fresh set of bearings is needed for a clean test.</li>
+    <li><b>Sudden failures remain.</b> Faults that don’t build up gradually, like the cage fracture in bearing 1-4, can still surprise.</li>
+    <li><b>The fixed schedule we compared against is a simplification.</b> Real plants use manufacturer ratings, experience and safety margins.
+      The size of the saving on site will differ, so the pilot should measure it.</li>
+    <li><b>Impact figures are estimates.</b> Material and CO₂ numbers in section 7 depend on the assumptions shown, and leave out the
+      larger but site-specific benefit of avoided breakdowns.</li>
+  </ul>
+</section>
+
+<section id="sources">
+  <h2><span class="num-h">10</span>Method and sources</h2>
+  <p class="small">Features: RMS, peak, kurtosis, crest factor, and envelope-spectrum strength (1–12 kHz band, Hilbert envelope) at the outer-race,
+  inner-race, ball and cage fault frequencies from the bearing geometry. Damage: 5-minute rolling median of the peak, on a log scale between
+  the bearing’s own baseline and the failure level learned from the other bearings (≈30 g; “failure” is the dataset’s test-stop rule, see section 9). Early warning: vibration above its own baseline by
+  3σ and at least 20% for 3 minutes in a row. Replacement threshold: chosen on the other ${n - 1} bearings to minimise failures first,
+  then maximise life used; a call must come at least 3 minutes before failure to count. Remaining life: age-only baseline, damage-trend
+  extrapolation and a gradient-boosting quantile model, scored leave-one-bearing-out. Cost comparison (Finding 7): each bearing costs 1 ÷ (share of life used) planned-replacement units if replaced in time and k units if it
+  broke, averaged over bearings (the renewal-reward view of age replacement); the re-tuned fixed schedule is chosen leave-one-bearing-out within
+  each test condition; L10 is the lower ISO 281 rated life from Lei et al. (2019); the threshold sweep uses all bearings (in-sample). Code: <code>src/features.py</code>, <code>src/model.py</code>.</p>
+  <ol class="refs">
+    <li>Wang, B., Lei, Y., Li, N., &amp; Li, N. (2020). A hybrid prognostics approach for estimating remaining useful life of rolling
+      element bearings. <i>IEEE Transactions on Reliability, 69</i>(1), 401–412. https://doi.org/10.1109/TR.2018.2882682 (source of the XJTU-SY dataset)</li>
+    <li>Lei, Y., Han, T., Wang, B., Li, N., Yan, T., &amp; Yang, J. (2019). XJTU-SY rolling element bearing accelerated life test datasets:
+      a tutorial. <i>Journal of Mechanical Engineering, 55</i>(16), 1–6. https://doi.org/10.3901/JME.2019.16.001 (in Chinese; Table 3: rated
+      and actual lives; section 3.2: failure threshold)</li>
+    <li>Waide, P., &amp; Brunner, C. U. (2011). <i>Energy-efficiency policy opportunities for electric motor-driven systems</i> (IEA Energy
+      Papers No. 2011/07). International Energy Agency / OECD Publishing.</li>
+    <li>IEEE Motor Reliability Working Group; O’Donnell, P. (coordinating author) (1985). Report of large motor reliability survey of
+      industrial and commercial installations, Part I. <i>IEEE Transactions on Industry Applications, IA-21</i>(4), 853–864.
+      (Table XI: bearings 166 of 380 failed-component reports; 1,141 motors above 200 hp, 360 failures)</li>
+    <li>IEEE Motor Reliability Working Group; O’Donnell, P. (coordinating author) (1985). Report of large motor reliability survey of
+      industrial and commercial installations, Part II. <i>IEEE Transactions on Industry Applications, IA-21</i>(4), 865–872.</li>
+    <li>Albrecht, P. F., Owen, E. L., &amp; Sharma, D. K. (1985). Discussion of “Report of large motor reliability survey of industrial and
+      commercial installations, Part I”. <i>IEEE Transactions on Industry Applications, IA-21</i>(4), 862–863. (Table XXI: EPRI study,
+      bearing-related failures 41% of 872 failures in 4,797 motors; based on EPRI report EL-2678, 1982)</li>
+    <li>Aimiyekagbon, O. K. (2024). <i>Run-to-failure data set of ball bearings subjected to time-varying load and speed conditions</i>
+      (Version 2023-04-02) [Dataset]. Zenodo. https://doi.org/10.5281/zenodo.10868257 (Paderborn University; companion paper: Javanmardi, A.,
+      Aimiyekagbon, O. K., Bender, A., Kimotho, J. K., Sextro, W., &amp; Hüllermeier, E. (2024). Remaining useful lifetime estimation of
+      bearings operating under time-varying conditions. <i>PHM Society European Conference, 8</i>(1). https://doi.org/10.36001/phme.2024.v8i1.4101)</li>
+    <li>Barlow, R. E., &amp; Proschan, F. (1965). <i>Mathematical theory of reliability</i>. Wiley. (age-replacement policy)</li>
+    <li>Jardine, A. K. S., Lin, D., &amp; Banjevic, D. (2006). A review on machinery diagnostics and prognostics implementing condition-based
+      maintenance. <i>Mechanical Systems and Signal Processing, 20</i>(7), 1483–1510.</li>
+    <li>World Steel Association (2025). <i>Sustainability indicators 2025 report</i>. worldsteel.org. (CO₂ intensity: 1.92 t CO₂ per t of crude steel, 2024)</li>
+    <li>United Nations (2015). <i>Transforming our world: the 2030 Agenda for Sustainable Development</i> (A/RES/70/1). Goals 9, 12 and 13;
+      targets 9.4, 12.2 and 12.5.</li>
+    <li>Norrsken Foundation (2026). <i>Fixathon 2026: Energy &amp; Sustainable Industry</i>, Track 2 (in partnership with ABB),
+      Alternative B: Extend the life of industrial equipment. Challenge brief, Notion.</li>
+  </ol>
+</section>
+
+<footer>Prepared by Ziyi (Avery) Guo, Wilbert Fischer and Jinhui (Hazel) Li for Fixathon 2026.<br>All study figures are computed live from the model output (<code>data.js</code>, generated ${M.generated.slice(0, 10)}).
+  Re-running <code>src/model.py</code> updates this report, the <a href="results-at-a-glance.html">Results at a glance</a> page and the <a href="operator-analyst-view.html">Operator/Analyst view</a>.</footer>`;
+
+const CHARTS = {life: lifeChart, used: usedChart, cost: costChart};
+function drawCharts() { app.querySelectorAll('.svgbox').forEach(el => {
+  el.innerHTML = CHARTS[el.dataset.chart](Math.max(300, el.clientWidth)); bindTips(el); }); }
+drawCharts();
+let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(drawCharts, 120); });
+bindTips(app);
+
+// ---------- calculator ----------
+const $ = id => document.getElementById(id);
+$('c-u0').value = Math.floor(P.fixed_avg_life_used * 100) / 100; $('c-u1').value = Math.floor(P.cbm_avg_life_used * 100) / 100;
+function calc() {
+  const N = +$('c-n').value, m = +$('c-m').value, f = +$('c-co2').value, u0 = +$('c-u0').value, u1 = Math.max(+$('c-u1').value, u0);
+  $('o-n').textContent = fmt(N); $('o-m').textContent = fmt(m, 1) + ' kg'; $('o-co2').textContent = fmt(f, 1) + ' kg';
+  $('o-u0').textContent = Math.round(u0 * 100) + '%'; $('o-u1').textContent = Math.round(u1 * 100) + '%';
+  const N1 = N * u0 / u1, av = N - N1, kg = av * m, co2 = kg * f;
+  $('r-n1').textContent = fmt(N1); $('r-av').textContent = fmt(av);
+  $('r-st').textContent = kg >= 1000 ? fmt(kg / 1000, 1) + ' t' : fmt(kg) + ' kg';
+  $('r-co2').textContent = co2 >= 1000 ? fmt(co2 / 1000, 1) + ' t' : fmt(co2) + ' kg';
+}
+['c-n', 'c-m', 'c-co2', 'c-u0', 'c-u1'].forEach(id => $(id).addEventListener('input', calc));
+calc();
+})();
+</script>
+</body>
+</html>

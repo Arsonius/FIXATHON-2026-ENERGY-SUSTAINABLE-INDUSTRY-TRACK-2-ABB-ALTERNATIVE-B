@@ -1,0 +1,504 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Results at a glance · Bearing Health Monitor</title>
+<script src="data.js"></script>
+<style>
+:root {
+  color-scheme: light;
+  --page: #ffffff; --surface: #ffffff; --surface-2: #f5f5f5; --ink: #1f1f1f; --ink-2: #5f5f5f;
+  --ink-3: #868686; --grid: #e7e7e7; --axis: #c2c2c2; --border: #dbdbdb;
+  --brand: #ff000f; --brand-ink: #d6000c; --mon: #257de0;
+  --accent: #1f1f1f; --accent-soft: #f5f5f5; --line: #1b64be;
+  --good: #0aac23; --warning: #fbb315; --serious: #f18a59; --critical: #dc3c3d;
+  --good-ink: #006c10; --critical-ink: #b42324;
+  --wash-plan: rgba(241,138,89,0.13); --wash-replace: rgba(220,60,61,0.12);
+  --on-status: #ffffff; --on-warning: #0b0b0b; --muted-bar: #e4e4e0;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --page: #0f0f0f; --surface: #1a1a1a; --surface-2: #232323; --ink: #f0f0f0; --ink-2: #a8a8a8;
+    --ink-3: #7c7c7c; --grid: #303030; --axis: #474747; --border: #333333;
+    --brand: #ff2b37; --brand-ink: #ff5a63; --mon: #338ced;
+    --accent: #f0f0f0; --accent-soft: #232323; --line: #6aabf1;
+    --good-ink: #53c556; --critical-ink: #f07a7b;
+    --wash-plan: rgba(241,138,89,0.16); --wash-replace: rgba(220,60,61,0.18); --muted-bar: #2c2c2c;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --page: #0f0f0f; --surface: #1a1a1a; --surface-2: #232323; --ink: #f0f0f0; --ink-2: #a8a8a8;
+  --ink-3: #7c7c7c; --grid: #303030; --axis: #474747; --border: #333333;
+  --brand: #ff2b37; --brand-ink: #ff5a63; --mon: #338ced;
+  --accent: #f0f0f0; --accent-soft: #232323; --line: #6aabf1;
+  --good-ink: #53c556; --critical-ink: #f07a7b;
+  --wash-plan: rgba(241,138,89,0.16); --wash-replace: rgba(220,60,61,0.18); --muted-bar: #2c2c2c;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--ink);
+  font: 16px/1.55 "Helvetica Neue", Helvetica, Arial, system-ui, sans-serif; }
+.brandbar { height: 4px; background: var(--brand); }
+a { color: var(--ink); text-decoration-color: var(--brand); text-underline-offset: 3px; }
+a:hover { color: var(--brand-ink); }
+.wrap { max-width: 1080px; margin: 0 auto; padding: 0 16px 64px; }
+section { margin-top: 56px; }
+h1 { font-size: clamp(28px, 4.6vw, 44px); line-height: 1.12; margin: 0 0 14px; letter-spacing: -0.01em; font-weight: 700; }
+h2 { font-size: clamp(22px, 3vw, 28px); line-height: 1.2; margin: 0 0 8px; font-weight: 700; }
+section .kicker::before { content: ""; display: block; width: 40px; height: 4px; background: var(--brand); margin-bottom: 14px; }
+h3 { font-size: 17px; margin: 0 0 4px; }
+.kicker { text-transform: uppercase; letter-spacing: .12em; font-size: 13px; font-weight: 700; color: var(--brand-ink); margin: 0 0 10px; }
+.lede { font-size: 18px; color: var(--ink-2); max-width: 720px; margin: 0; }
+.sub { color: var(--ink-2); margin: 0 0 20px; max-width: 720px; }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 0; padding: 20px; }
+.small { font-size: 13px; color: var(--ink-2); }
+.topbar { display: flex; justify-content: space-between; align-items: center; gap: 12px;
+  padding: 18px 0; font-size: 14px; color: var(--ink-2); flex-wrap: wrap; border-bottom: 1px solid var(--border); }
+.topbar b { color: var(--ink); }
+.topbar a { color: var(--ink); text-decoration: none; font-weight: 600; }
+.topbar a:hover { color: var(--brand-ink); }
+.hero { padding: 28px 0 8px; }
+
+/* headline numbers */
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 28px; }
+@media (max-width: 760px) { .stats { grid-template-columns: 1fr; } }
+.stat .num { font-size: 44px; font-weight: 750; line-height: 1.05; letter-spacing: -0.02em; }
+.stat .num small { font-size: 18px; font-weight: 600; color: var(--ink-2); letter-spacing: 0; }
+.stat .what { font-weight: 600; margin-top: 6px; }
+.stat .vs { color: var(--ink-2); font-size: 14px; margin-top: 4px; }
+.compare-bar { margin-top: 14px; display: grid; gap: 6px; font-size: 13px; color: var(--ink-2); }
+.compare-bar .row { display: grid; grid-template-columns: 92px 1fr 40px; gap: 8px; align-items: center; }
+.compare-bar .track { height: 10px; background: var(--muted-bar); border-radius: 5px; overflow: hidden; }
+.compare-bar .fill { height: 100%; border-radius: 5px; }
+.compare-bar .val { text-align: right; font-variant-numeric: tabular-nums; color: var(--ink); font-weight: 600; }
+.dots { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 10px; }
+.dot { width: 15px; height: 15px; border-radius: 50%; display: grid; place-items: center; font-size: 10px;
+  color: #fff; font-weight: 700; }
+.dot.ok { background: var(--good); } .dot.bad { background: var(--critical); }
+.dots-row { display: grid; gap: 4px; font-size: 13px; color: var(--ink-2); margin-top: 10px; }
+.dots-row .dots { margin: 0; }
+
+/* how it works */
+.steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+@media (max-width: 760px) { .steps { grid-template-columns: 1fr; } }
+.step .icon { width: 44px; height: 44px; border-radius: 0; background: var(--brand); color: #fff;
+  display: grid; place-items: center; margin-bottom: 12px; }
+.step .n { font-size: 12px; font-weight: 700; color: var(--ink-3); letter-spacing: .06em; }
+.step p { margin: 4px 0 0; color: var(--ink-2); }
+
+/* traffic lights */
+.lights { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+@media (max-width: 860px) { .lights { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 460px) { .lights { grid-template-columns: 1fr; } }
+.light { border-left: 6px solid; }
+.light.s0 { border-color: var(--good); } .light.s1 { border-color: var(--warning); }
+.light.s2 { border-color: var(--serious); } .light.s3 { border-color: var(--critical); }
+.light p { margin: 6px 0 0; font-size: 14px; color: var(--ink-2); }
+.light .do { margin-top: 10px; font-size: 14px; font-weight: 600; color: var(--ink); }
+.pill { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px;
+  font-size: 13px; font-weight: 700; color: var(--on-status); white-space: nowrap; }
+.pill.s0 { background: var(--good); } .pill.s1 { background: var(--warning); color: var(--on-warning); }
+.pill.s2 { background: var(--serious); } .pill.s3 { background: var(--critical); }
+.pill.end { background: var(--ink); color: var(--surface); }
+
+/* replay */
+.replay { display: grid; grid-template-columns: 300px 1fr; gap: 16px; }
+@media (max-width: 860px) { .replay { grid-template-columns: 1fr; } }
+.controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 14px; }
+select, .btn { font: inherit; font-size: 15px; padding: 8px 16px; border-radius: 999px; border: 1px solid var(--border);
+  background: var(--surface); color: var(--ink); cursor: pointer; }
+.btn.primary { background: var(--brand); color: #fff; border-color: transparent; font-weight: 600; min-width: 110px; }
+input[type=range] { width: 100%; accent-color: var(--brand); margin: 0; }
+.status-now { text-align: left; }
+.status-now .big-light { display: flex; align-items: center; gap: 14px; margin: 8px 0 14px; }
+.lamp { width: 54px; height: 54px; border-radius: 50%; display: grid; place-items: center; color: #fff;
+  font-size: 24px; font-weight: 800; flex: none; box-shadow: 0 0 0 6px var(--surface-2); }
+.lamp.s0 { background: var(--good); } .lamp.s1 { background: var(--warning); color: var(--on-warning); }
+.lamp.s2 { background: var(--serious); } .lamp.s3 { background: var(--critical); }
+.lamp.end { background: var(--ink); color: var(--surface); }
+.status-now .label { font-size: 24px; font-weight: 750; line-height: 1.1; }
+.status-now .doing { font-size: 15px; margin: 0 0 16px; }
+.gauge { margin: 6px 0 4px; }
+.gauge .track { height: 14px; border-radius: 7px; background: var(--muted-bar); overflow: hidden; }
+.gauge .fill { height: 100%; border-radius: 7px; transition: width .15s linear, background .15s; }
+.gauge .lbl { display: flex; justify-content: space-between; font-size: 13px; color: var(--ink-2); margin-top: 4px; }
+.minute-read { font-variant-numeric: tabular-nums; font-size: 14px; color: var(--ink-2); }
+.chart-wrap { position: relative; }
+.chart-wrap svg { display: block; width: 100%; overflow: visible; }
+.tip { position: absolute; pointer-events: none; background: var(--ink); color: var(--surface); font-size: 13px;
+  padding: 6px 9px; border-radius: 8px; white-space: nowrap; transform: translate(-50%, -110%); opacity: 0;
+  transition: opacity .08s; z-index: 3; }
+.story { margin: 14px 0 0; padding: 14px 16px; background: var(--surface-2); border-radius: 0; border-left: 4px solid var(--brand); font-size: 15px; }
+.story b { font-weight: 650; }
+.events { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13px; color: var(--ink-2); margin-top: 8px; }
+.events span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px;
+  vertical-align: -1px; background: var(--c); }
+
+/* fleet timeline */
+.legend { display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: 13px; color: var(--ink-2); margin: 0 0 14px; }
+.legend i { display: inline-block; width: 14px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
+.legend .mk { display: inline-block; margin-right: 6px; vertical-align: -2px; }
+.fleet { display: grid; gap: 10px; }
+.frow { display: grid; grid-template-columns: 150px 1fr 170px; gap: 12px; align-items: center; cursor: pointer;
+  border-radius: 8px; padding: 4px 6px; margin: 0 -6px; }
+.frow:hover, .frow:focus-visible { background: var(--surface-2); outline: none; }
+.frow .name { font-weight: 600; font-size: 14px; line-height: 1.2; }
+.frow .name small { display: block; font-weight: 400; color: var(--ink-3); font-size: 12px; }
+.bar { position: relative; height: 22px; border-radius: 6px; overflow: visible; display: flex; background: var(--muted-bar); }
+.bar .seg { height: 100%; }
+.bar .seg:first-child { border-radius: 6px 0 0 6px; } .bar .seg:last-child { border-radius: 0 6px 6px 0; }
+.mark { position: absolute; top: -5px; bottom: -5px; width: 0; }
+.mark.fixed { border-left: 2px dashed var(--ink); }
+.mark.mon::after { content: ""; position: absolute; left: -7px; top: -9px; border: 7px solid transparent;
+  border-top: 9px solid var(--ink); }
+.mark.mon { border-left: 2px solid var(--ink); }
+.frow .result { font-size: 13px; line-height: 1.35; }
+.frow .result .ok { color: var(--good-ink); font-weight: 650; }
+.frow .result .bad { color: var(--critical-ink); font-weight: 650; }
+.frow .result .muted { color: var(--ink-3); }
+@media (max-width: 700px) {
+  .frow { grid-template-columns: 1fr; gap: 6px; }
+  .frow .result { display: flex; gap: 12px; flex-wrap: wrap; }
+}
+.axis-row { display: grid; grid-template-columns: 150px 1fr 170px; gap: 12px; font-size: 12px; color: var(--ink-3); }
+.axis-row .ticks { display: flex; justify-content: space-between; }
+@media (max-width: 700px) { .axis-row { grid-template-columns: 1fr; } .axis-row > :first-child, .axis-row > :last-child { display: none; } }
+.ftip { position: fixed; pointer-events: none; background: var(--ink); color: var(--surface); font-size: 13px;
+  padding: 8px 10px; border-radius: 8px; max-width: 280px; z-index: 5; opacity: 0; transition: opacity .08s; }
+
+/* faults + limits */
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+@media (max-width: 760px) { .two { grid-template-columns: 1fr; } }
+.faults { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; margin-top: 12px; }
+.fault { background: var(--surface-2); border-radius: 0; padding: 10px 12px; font-size: 13px; }
+.fault b { display: block; font-size: 14px; }
+.fault .ok { color: var(--good-ink); font-weight: 650; } .fault .bad { color: var(--critical-ink); font-weight: 650; }
+.fault .muted { color: var(--ink-3); }
+ul.limits { margin: 8px 0 0; padding-left: 20px; } ul.limits li { margin: 8px 0; color: var(--ink-2); }
+ul.limits b { color: var(--ink); }
+footer { margin-top: 56px; font-size: 13px; color: var(--ink-3); border-top: 4px solid var(--brand); padding-top: 18px; }
+footer a { color: var(--ink); }
+.empty { padding: 60px 20px; text-align: center; color: var(--ink-2); }
+@media (prefers-reduced-motion: reduce) { .gauge .fill { transition: none; } }
+</style>
+</head>
+<body>
+<div class="brandbar"></div>
+<div class="wrap" id="app"></div>
+<div class="ftip" id="ftip" role="tooltip"></div>
+
+<script>
+(() => {
+const D = window.BEARING_DATA, app = document.getElementById('app');
+if (!D) {
+  app.innerHTML = '<div class="card empty">No results yet. Run <code>src/model.py</code> first, then reload.</div>';
+  return;
+}
+const M = D.metrics, P = M.policy, B = D.bearings;
+const pol = Object.fromEntries(M.policy_rows.map(p => [p.bearing, p]));
+const STATUS = [
+  {name: 'All good', icon: '✓', mean: 'Vibration is at the bearing’s normal level.', act: 'Keep running.'},
+  {name: 'Watch', icon: '!', mean: 'Vibration has risen above normal. Early sign of wear.', act: 'Keep running. Check lubrication, order a spare.'},
+  {name: 'Plan replacement', icon: '◷', mean: 'Damage is clearly growing.', act: 'Book the replacement into the next planned stop.'},
+  {name: 'Replace now', icon: '✕', mean: 'Damage is close to the level where bearings failed.', act: 'Replace at the next opportunity.'},
+];
+const GROUP = {'35Hz12kN': 'Group A · 2100 rpm, heaviest load', '37.5Hz11kN': 'Group B · 2250 rpm, medium load',
+               '40Hz10kN': 'Group C · 2400 rpm, lightest load'};
+const PART = {outer_race: 'Outer ring', inner_race: 'Inner ring', ball: 'Balls', cage: 'Cage'};
+const nice = id => id.replace('Bearing', 'Bearing ').replace('_', '-');
+// round down so a bearing replaced just before failure never reads as "100% used"
+const pct = v => Math.floor(v * 100 + 1e-9) + '%';
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const statusVar = s => ['--good', '--warning', '--serious', '--critical'][s];
+const firstAt = (b, lvl) => { const i = b.s.status.findIndex(s => s >= lvl); return i < 0 ? null : b.s.minute[i]; };
+const good = M.policy_rows.filter(p => !p.cbm_failed).length;
+const ratio = P.cbm_avg_life_used / P.fixed_avg_life_used;
+
+const ICONS = {
+  listen: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 12h3l2-6 3 12 3-9 2 3h7"/></svg>',
+  compare: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>',
+  act: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="2" width="8" height="20" rx="4"/><circle cx="12" cy="7" r="1.6" fill="currentColor"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/><circle cx="12" cy="17" r="1.6" fill="currentColor"/></svg>',
+};
+
+const dotsHtml = (rows, key) => `<div class="dots">${rows.map(p => p[key]
+  ? `<span class="dot bad" title="${nice(p.bearing)}: failed in service">✕</span>`
+  : `<span class="dot ok" title="${nice(p.bearing)}: replaced in time"></span>`).join('')}</div>`;
+
+app.innerHTML = `
+<div class="topbar"><span><b>Bearing Health Monitor</b> · Fixathon 2026 · Sustainable Industry (ABB track)</span>
+  <span><a href="full-report.html">Full report →</a> · <a href="operator-analyst-view.html">Operator/Analyst view →</a></span></div>
+
+<header class="hero">
+  <p class="kicker">Predictive maintenance · results from 15 test bearings</p>
+  <h1>Replace bearings when they need it,<br>not when the calendar says so.</h1>
+  <p class="lede">A vibration sensor and a simple model watch each bearing and give a traffic-light signal.
+    In a lab test where 15 bearings were run until they broke, this got
+    <b>${ratio.toFixed(1)}× more use out of each bearing</b> than replacing them on a fixed schedule, with fewer surprise breakdowns.</p>
+  <div class="stats">
+    <div class="card stat">
+      <div class="num">${pct(P.cbm_avg_life_used)}</div>
+      <div class="what">of each bearing’s life put to use</div>
+      <div class="vs">A fixed schedule used only ${pct(P.fixed_avg_life_used)}: bearings were thrown away while still good.</div>
+      <div class="compare-bar">
+        <div class="row"><span>Monitor</span><div class="track"><div class="fill" style="width:${P.cbm_avg_life_used * 100}%;background:var(--mon)"></div></div><span class="val">${pct(P.cbm_avg_life_used)}</span></div>
+        <div class="row"><span>Fixed schedule</span><div class="track"><div class="fill" style="width:${P.fixed_avg_life_used * 100}%;background:var(--ink-3)"></div></div><span class="val">${pct(P.fixed_avg_life_used)}</span></div>
+      </div>
+      <div class="vs" style="margin-top:10px">On the ${M.policy_rows.filter(p => !p.fixed_failed && !p.cbm_failed).length} bearings neither approach lost:
+        <b>${pct(P.both_ok_cbm_used)}</b> vs ${pct(P.both_ok_fixed_used)} of life used. Averages above count a bearing that broke as fully used.</div>
+    </div>
+    <div class="card stat">
+      <div class="num">${P.cbm_failures} <small>vs ${P.fixed_failures}</small></div>
+      <div class="what">bearings that broke before being replaced</div>
+      <div class="vs">Out of ${P.n}. Each dot is one bearing.</div>
+      <div class="dots-row"><span>Monitor</span>${dotsHtml(M.policy_rows, 'cbm_failed')}</div>
+      <div class="dots-row"><span>Fixed schedule</span>${dotsHtml(M.policy_rows, 'fixed_failed')}</div>
+    </div>
+    <div class="card stat">
+      <div class="num">${Math.round(M.fault_accuracy * M.fault_check.filter(f => f.named).length)} <small>of ${M.fault_check.filter(f => f.named).length}</small></div>
+      <div class="what">times it named the right broken part</div>
+      <div class="vs">Checked against what engineers found when they opened the bearings after the test.</div>
+    </div>
+  </div>
+</header>
+
+<section>
+  <p class="kicker">How it works</p>
+  <h2>Three steps, every minute</h2>
+  <p class="sub">No manual inspection needed between stops.</p>
+  <div class="steps">
+    <div class="card step"><div class="icon">${ICONS.listen}</div><div class="n">STEP 1</div><h3>Listen</h3>
+      <p>A vibration sensor on the bearing housing takes a short recording every minute.</p></div>
+    <div class="card step"><div class="icon">${ICONS.compare}</div><div class="n">STEP 2</div><h3>Compare</h3>
+      <p>The shaking is compared with how this bearing behaved when new, and with the level at which earlier bearings broke.</p></div>
+    <div class="card step"><div class="icon">${ICONS.act}</div><div class="n">STEP 3</div><h3>Signal</h3>
+      <p>The operator sees one of four lights and a plain instruction. The sensor pattern also points to which part is wearing.</p></div>
+  </div>
+</section>
+
+<section>
+  <p class="kicker">What the operator sees</p>
+  <h2>Four lights, four clear actions</h2>
+  <p class="sub">Nothing to interpret. Each light comes with what to do.</p>
+  <div class="lights">${STATUS.map((s, i) => `
+    <div class="card light s${i}"><span class="pill s${i}">${s.icon} ${s.name}</span>
+      <p>${s.mean}</p><div class="do">→ ${s.act}</div></div>`).join('')}</div>
+</section>
+
+<section>
+  <p class="kicker">Replay</p>
+  <h2>Watch one bearing wear out</h2>
+  <p class="sub">Press play to replay a real test, minute by minute, and see when the lights change.</p>
+  <div class="card">
+    <div class="controls">
+      <select id="pick" aria-label="Choose a bearing">${B.map(b => `<option value="${b.id}">${nice(b.id)} · ${GROUP[b.condition].split(' · ')[0]}</option>`).join('')}</select>
+      <button class="btn primary" id="play">▶ Play</button>
+      <span class="minute-read" id="minuteRead"></span>
+    </div>
+    <input type="range" id="clock" min="1" value="1" aria-label="Replay position">
+    <div class="replay" style="margin-top:18px">
+      <div class="status-now" id="now"></div>
+      <div>
+        <div class="chart-wrap" id="chartWrap"><svg id="chart" role="img" aria-label="Vibration damage over the test"></svg><div class="tip" id="tip"></div></div>
+        <div class="events" id="events"></div>
+      </div>
+    </div>
+    <div class="story" id="story"></div>
+  </div>
+</section>
+
+<section>
+  <p class="kicker">All 15 bearings</p>
+  <h2>Every bearing, from new to broken</h2>
+  <p class="sub">Each bar is one bearing’s whole life, stretched to the same length so short and long tests can be compared.
+    The colours show what the light said along the way. Click a row to replay it.</p>
+  <div class="card">
+    <div class="legend">
+      ${STATUS.map((s, i) => `<span><i style="background:var(${statusVar(i)})"></i>${s.name}</span>`).join('')}
+      <span><svg class="mk" width="12" height="14"><path d="M1 0h10L6 7z" fill="currentColor"/><path d="M6 6v8" stroke="currentColor" stroke-width="2"/></svg>Monitor says replace</span>
+      <span><svg class="mk" width="6" height="14"><path d="M3 0v14" stroke="currentColor" stroke-width="2" stroke-dasharray="3 2"/></svg>Fixed schedule replaces</span>
+    </div>
+    <div class="fleet" id="fleet"></div>
+    <div class="axis-row" style="margin-top:8px"><span></span><div class="ticks"><span>new</span><span>half its life</span><span>broke</span></div><span></span></div>
+  </div>
+</section>
+
+<section class="two">
+  <div class="card">
+    <p class="kicker">Which part is failing?</p>
+    <h2 style="font-size:22px">It can point to the worn part</h2>
+    <p class="small" style="margin:0">Each part of a bearing (outer ring, inner ring, balls, cage) makes its own vibration rhythm when damaged.
+      The monitor’s guess near the end of life vs. what was found inside:</p>
+    <div class="faults">${M.fault_check.map(f => `<div class="fault"><b>${nice(f.bearing)}</b>
+      ${f.named ? `Monitor: ${PART[f.named]}<br>Found: ${f.truth.replace(/race/g, 'ring')}<br>${f.match ? '<span class="ok">✓ match</span>' : '<span class="bad">✕ different</span>'}`
+                : `<span class="muted">No clear pattern</span><br>Found: ${f.truth.replace(/race/g, 'ring')}`}</div>`).join('')}</div>
+  </div>
+  <div class="card">
+    <p class="kicker">Honest limits</p>
+    <h2 style="font-size:22px">What this does not prove yet</h2>
+    <ul class="limits">
+      <li><b>It is a lab test.</b> Bearings were overloaded so they failed in minutes to hours, not months. Real machines need a field trial.</li>
+      <li><b>15 bearings is a small sample.</b> The numbers will move with more data.</li>
+      <li><b>Some failures give no warning.</b> ${nice(M.policy_rows.find(p => p.cbm_failed && !p.cbm_late)?.bearing || 'One bearing')} broke suddenly (cage fracture) with no build-up in vibration.</li>
+      <li><b>Exact “time left” is hard to predict</b>, so the lights are based on how much damage has built up, not on a countdown.</li>
+      <li><b>The fixed schedule used here is cautious</b>: it replaces at the shortest life seen in similar tests. A less cautious schedule wastes less but breaks more; the <a href="full-report.html#findings">full report (Finding 7)</a> compares against a schedule re-tuned for each breakdown cost, and the monitor still comes out cheaper.</li>
+    </ul>
+  </div>
+</section>
+
+<footer>Data: XJTU-SY bearing run-to-failure dataset (Xi’an Jiaotong University &amp; Changxing Sumyoung Technology; Wang et al., IEEE Trans. Reliability, 2020).
+  Every result for a bearing comes from settings learned on the other 14 bearings only. · <a href="full-report.html">Full report</a> · <a href="operator-analyst-view.html">Operator/Analyst view</a></footer>`;
+
+// ---------------- fleet timeline ----------------
+const ftip = document.getElementById('ftip');
+function segments(b) {
+  const st = b.s.status, out = []; let start = 0;
+  for (let i = 1; i <= st.length; i++) if (i === st.length || st[i] !== st[start]) { out.push([st[start], start, i]); start = i; }
+  return out;
+}
+document.getElementById('fleet').innerHTML = B.map(b => {
+  const p = pol[b.id], L = b.life, segs = segments(b);
+  const mon = !p.cbm_failed ? `<div class="mark mon" style="left:${p.cbm_replace_at / L * 100}%"></div>` : '';
+  const fix = !p.fixed_failed ? `<div class="mark fixed" style="left:${p.fixed_replace_at / L * 100}%"></div>` : '';
+  const monTxt = p.cbm_failed ? `<span class="bad">✕ Monitor: ${p.cbm_late ? 'too late' : 'missed'}</span>`
+    : `<span class="ok">✓ Monitor: ${pct(p.cbm_life_used)} used</span>`;
+  const fixTxt = p.fixed_failed ? `<span class="bad">✕ Schedule: broke first</span>` : `<span class="muted">Schedule: ${pct(p.fixed_life_used)} used</span>`;
+  return `<div class="frow" tabindex="0" data-id="${b.id}">
+    <div class="name">${nice(b.id)}<small>${GROUP[b.condition].split(' · ')[0]} · ${L} min test</small></div>
+    <div class="bar">${segs.map(([s, a, e]) => `<div class="seg" style="width:${(e - a) / L * 100}%;background:var(${statusVar(s)})"></div>`).join('')}${fix}${mon}</div>
+    <div class="result">${monTxt}<br>${fixTxt}</div></div>`;
+}).join('');
+document.querySelectorAll('.frow').forEach(row => {
+  const b = B.find(x => x.id === row.dataset.id), p = pol[b.id];
+  row.onclick = row.onkeydown = e => {
+    if (e.type === 'keydown' && e.key !== 'Enter' && e.key !== ' ') return;
+    e.preventDefault?.(); select(b.id, 1); document.getElementById('pick').scrollIntoView({behavior: 'smooth', block: 'center'});
+  };
+  row.querySelector('.bar').onmousemove = e => {
+    const r = e.currentTarget.getBoundingClientRect(), f = Math.min(Math.max((e.clientX - r.left) / r.width, 0), 1);
+    const i = Math.min(b.life - 1, Math.floor(f * b.life)), s = b.s.status[i];
+    ftip.innerHTML = `<b>${nice(b.id)}</b> · minute ${b.s.minute[i]} of ${b.life}<br>${STATUS[s].icon} ${STATUS[s].name}
+      <br>${p.cbm_failed ? 'Monitor did not call it in time' : `Monitor: replace at minute ${p.cbm_replace_at}`}
+      <br>${p.fixed_failed ? `Schedule: would replace at minute ${p.fixed_replace_at}, after it broke` : `Schedule: replace at minute ${p.fixed_replace_at}`}`;
+    ftip.style.opacity = 1;
+    ftip.style.left = Math.min(e.clientX + 14, innerWidth - 290) + 'px'; ftip.style.top = (e.clientY + 14) + 'px';
+  };
+  row.querySelector('.bar').onmouseleave = () => ftip.style.opacity = 0;
+});
+
+// ---------------- replay ----------------
+let cur = B.find(b => b.id === 'Bearing2_1') || B[0], clock = 1, timer = null;
+const pick = document.getElementById('pick'), clk = document.getElementById('clock'), playBtn = document.getElementById('play');
+const svg = document.getElementById('chart'), tip = document.getElementById('tip');
+
+function storyText(b) {
+  const p = pol[b.id], L = b.life, w = firstAt(b, 1), pl = firstAt(b, 2);
+  const parts = [];
+  parts.push(w ? `<b>First warning at minute ${w}</b> (${pct(w / L)} into its life).` : 'The light never left green.');
+  if (pl) parts.push(`“Plan replacement” from minute ${pl}.`);
+  if (!p.cbm_failed) parts.push(`<b>“Replace now” at minute ${p.cbm_replace_at}, ${L - p.cbm_replace_at} minutes before it broke</b> at minute ${L}.`);
+  else if (p.cbm_late) parts.push(`<b>“Replace now” came at minute ${p.cbm_replace_at}, too late:</b> it broke at minute ${L}.`);
+  else parts.push(`<b>It broke at minute ${L} without a “Replace now”</b>: a sudden failure with no build-up.`);
+  if (p.fixed_failed) parts.push(`A fixed schedule (replace at minute ${p.fixed_replace_at}) would have let it <b>break in service</b>.`);
+  else parts.push(`A fixed schedule would have replaced it at minute ${p.fixed_replace_at}, throwing away <b>${pct(1 - p.fixed_life_used)} of its life</b>.`);
+  return parts.join(' ');
+}
+
+function drawChart() {
+  const b = cur, s = b.s, W = Math.max(280, document.getElementById('chartWrap').clientWidth), H = 300;
+  const m = {l: 44, r: 92, t: 14, b: 34}, iw = W - m.l - m.r, ih = H - m.t - m.b;
+  const yMin = Math.max(0.5, Math.min(b.healthy_g, ...s.peak.slice(0, 20)) * 0.7), yMax = b.fail_g * 1.5;
+  const X = t => m.l + (t - 1) / Math.max(b.life - 1, 1) * iw;
+  const Y = v => m.t + ih - (Math.log(Math.max(v, yMin)) - Math.log(yMin)) / (Math.log(yMax) - Math.log(yMin)) * ih;
+  const n = Math.min(clock, b.life);
+  const step = Math.max(1, Math.floor(b.life / 900));
+  let d = '';
+  for (let i = 0; i < n; i += step) d += (d ? 'L' : 'M') + X(s.minute[i]).toFixed(1) + ',' + Y(s.peak[i]).toFixed(1);
+  if (n > 0) d += 'L' + X(s.minute[n - 1]).toFixed(1) + ',' + Y(s.peak[n - 1]).toFixed(1);
+  const ticksY = [1, 2, 5, 10, 20, 50].filter(v => v >= yMin && v <= yMax);
+  const ticksX = [0, .25, .5, .75, 1].map(f => Math.max(1, Math.round(f * b.life)));
+  const band = (lo, hi, fill) => `<rect x="${m.l}" y="${Y(hi)}" width="${iw}" height="${Y(lo) - Y(hi)}" fill="${fill}"/>`;
+  const hline = (v, col, label, dash) => `<line x1="${m.l}" x2="${m.l + iw}" y1="${Y(v)}" y2="${Y(v)}" stroke="${col}" stroke-width="1.5" ${dash ? `stroke-dasharray="${dash}"` : ''}/>
+    <text x="${m.l + iw + 8}" y="${Y(v) + 4}" font-size="12" fill="${css('--ink-2')}">${label}</text>`;
+  const ev = [];
+  const w = firstAt(b, 1), pl = firstAt(b, 2), rp = firstAt(b, 3);
+  [[w, '--warning'], [pl, '--serious'], [rp, '--critical']].forEach(([t, c]) => { if (t && t <= n) ev.push(
+    `<line x1="${X(t)}" x2="${X(t)}" y1="${m.t}" y2="${m.t + ih}" stroke="${css(c)}" stroke-width="2" stroke-dasharray="4 3"/>`); });
+  const lastX = X(s.minute[n - 1]), lastY = Y(s.peak[n - 1]), st = s.status[n - 1];
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.setAttribute('height', H);
+  svg.innerHTML = `
+    ${band(b.plan_g, b.replace_g, css('--wash-plan'))}${band(b.replace_g, yMax, css('--wash-replace'))}
+    ${ticksY.map(v => `<line x1="${m.l}" x2="${m.l + iw}" y1="${Y(v)}" y2="${Y(v)}" stroke="${css('--grid')}"/>
+      <text x="${m.l - 8}" y="${Y(v) + 4}" font-size="12" text-anchor="end" fill="${css('--ink-3')}">${v}</text>`).join('')}
+    <line x1="${m.l}" x2="${m.l + iw}" y1="${m.t + ih}" y2="${m.t + ih}" stroke="${css('--axis')}"/>
+    ${ticksX.map(t => `<text x="${X(t)}" y="${m.t + ih + 18}" font-size="12" text-anchor="middle" fill="${css('--ink-3')}">${t}</text>`).join('')}
+    <text x="${m.l + iw / 2}" y="${H - 2}" font-size="12" text-anchor="middle" fill="${css('--ink-2')}">minutes into the test</text>
+    <text x="12" y="${m.t + ih / 2}" font-size="12" text-anchor="middle" fill="${css('--ink-2')}" transform="rotate(-90 12 ${m.t + ih / 2})">shaking (g)</text>
+    ${hline(b.plan_g, css('--serious'), 'Plan', '2 4')}
+    ${hline(b.replace_g, css('--critical'), 'Replace', '5 3')}
+    ${hline(b.fail_g, css('--ink-2'), 'Breaks', '1 3')}
+    ${ev.join('')}
+    <path d="${d}" fill="none" stroke="${css('--line')}" stroke-width="2" stroke-linejoin="round"/>
+    <circle cx="${lastX}" cy="${lastY}" r="7" fill="${css(statusVar(st))}" stroke="${css('--surface')}" stroke-width="2"/>
+    <line id="xh" y1="${m.t}" y2="${m.t + ih}" stroke="${css('--ink-3')}" stroke-width="1" opacity="0"/>
+    <rect id="hit" x="${m.l}" y="${m.t}" width="${iw}" height="${ih}" fill="transparent"/>`;
+  const hit = svg.querySelector('#hit'), xh = svg.querySelector('#xh');
+  hit.onmousemove = e => {
+    const r = svg.getBoundingClientRect(), x = (e.clientX - r.left) * W / r.width;
+    const t = Math.round(1 + (x - m.l) / iw * (b.life - 1));
+    if (t < 1 || t > n) { tip.style.opacity = 0; xh.setAttribute('opacity', 0); return; }
+    const i = t - 1;
+    xh.setAttribute('x1', X(t)); xh.setAttribute('x2', X(t)); xh.setAttribute('opacity', 1);
+    tip.innerHTML = `Minute ${t} · ${STATUS[s.status[i]].icon} ${STATUS[s.status[i]].name} · ${s.peak[i].toFixed(1)} g`;
+    tip.style.left = (X(t) / W * r.width) + 'px'; tip.style.top = (Y(s.peak[i]) / H * r.height) + 'px'; tip.style.opacity = 1;
+  };
+  hit.onmouseleave = () => { tip.style.opacity = 0; xh.setAttribute('opacity', 0); };
+  document.getElementById('events').innerHTML = `
+    <span style="--c:var(--warning)">First warning${w ? ` · min ${w}` : ': none'}</span>
+    <span style="--c:var(--serious)">Plan${pl ? ` · min ${pl}` : ': none'}</span>
+    <span style="--c:var(--critical)">Replace now${rp ? ` · min ${rp}` : ': none'}</span>
+    <span style="--c:var(--ink-2)">Broke · min ${b.life}</span>`;
+}
+
+function drawNow() {
+  const b = cur, n = Math.min(clock, b.life), i = n - 1, s = b.s.status[i], health = b.s.health[i];
+  const over = clock >= b.life, p = pol[b.id];
+  const lamp = over ? `<div class="lamp end">■</div>` : `<div class="lamp s${s}">${STATUS[s].icon}</div>`;
+  const label = over ? 'Test over: bearing broke' : STATUS[s].name;
+  const doing = over ? (p.cbm_failed ? (p.cbm_late ? 'The replace call came too late.' : 'No replace call before it broke.')
+                                     : `The monitor had said “Replace now” at minute ${p.cbm_replace_at}.`) : STATUS[s].act;
+  const col = health > 66 ? 'var(--good)' : health > 33 ? 'var(--serious)' : 'var(--critical)';
+  document.getElementById('now').innerHTML = `
+    <div class="small">${nice(b.id)} · ${GROUP[b.condition]}</div>
+    <div class="big-light">${lamp}<div class="label">${label}</div></div>
+    <p class="doing">${doing}</p>
+    <div class="small" style="font-weight:600;color:var(--ink)">Health</div>
+    <div class="gauge"><div class="track"><div class="fill" style="width:${Math.max(health, 1)}%;background:${col}"></div></div>
+      <div class="lbl"><span>worn out</span><span><b style="color:var(--ink)">${Math.round(health)}%</b></span><span>like new</span></div></div>
+    <p class="small" style="margin-top:12px">Health compares the shaking now with this bearing’s level when new (100%) and the level at which bearings broke (0%).</p>`;
+  document.getElementById('minuteRead').textContent = `Minute ${n} of ${b.life}`;
+}
+
+function render() { clk.value = clock; drawNow(); drawChart(); }
+function select(id, t) {
+  stop(); cur = B.find(b => b.id === id); pick.value = id; clk.max = cur.life;
+  clock = t ?? cur.life; render(); document.getElementById('story').innerHTML = storyText(cur);
+}
+function stop() { if (timer) { clearInterval(timer); timer = null; } playBtn.textContent = '▶ Play'; }
+playBtn.onclick = () => {
+  if (timer) return stop();
+  if (clock >= cur.life) clock = 1;
+  playBtn.textContent = '❚❚ Pause';
+  const stepSize = Math.max(1, Math.round(cur.life / 240));
+  timer = setInterval(() => { clock = Math.min(cur.life, clock + stepSize); render(); if (clock >= cur.life) stop(); }, 40);
+};
+clk.oninput = () => { stop(); clock = +clk.value; render(); };
+pick.onchange = () => select(pick.value, 1);
+let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(drawChart, 100); });
+matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', render);
+select(cur.id, cur.life);
+})();
+</script>
+</body>
+</html>

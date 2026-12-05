@@ -1,0 +1,470 @@
+{
+  "generated": "2026-12-05T09:02:39+00:00",
+  "label": null,
+  "primary_method": "learned",
+  "methods": {
+    "age": {
+      "label": "Age only (baseline)",
+      "availability": 1.0,
+      "mae_min": 697.35419388555,
+      "nmae": 0.7541375135517557,
+      "coverage80": 0.7974915077083877,
+      "overestimate_rate": 0.032662660047034234,
+      "age_nmae_same_rows": 0.7541375135517557
+    },
+    "trend": {
+      "label": "Damage trend extrapolation",
+      "availability": 0.6213744447347792,
+      "mae_min": 535.0749805585048,
+      "nmae": 0.337672960767799,
+      "coverage80": 0.8254835996635829,
+      "overestimate_rate": 0.07905803195962995,
+      "age_nmae_same_rows": 0.8366908582048822
+    },
+    "learned": {
+      "label": "Learned model (gradient boosting)",
+      "availability": 1.0,
+      "mae_min": 677.8294352123947,
+      "nmae": 0.33298656011531785,
+      "coverage80": 0.5393258426966292,
+      "overestimate_rate": 0.06950614058008885,
+      "age_nmae_same_rows": 0.7541375135517557
+    }
+  },
+  "policy": {
+    "fixed_avg_life_used": 0.368220456577738,
+    "cbm_avg_life_used": 0.8153621381142432,
+    "fixed_failures": 3,
+    "cbm_failures": 2,
+    "both_ok_fixed_used": 0.19064339458812263,
+    "both_ok_cbm_used": 0.8265988600168022,
+    "n": 15
+  },
+  "policy_rows": [
+    {
+      "bearing": "Bearing1_1",
+      "condition": "35Hz12kN",
+      "life": 123,
+      "fixed_replace_at": 52,
+      "fixed_failed": false,
+      "fixed_life_used": 0.42276422764227645,
+      "cbm_replace_at": 91,
+      "cbm_late": false,
+      "cbm_failed": false,
+      "cbm_life_used": 0.7398373983739838,
+      "theta": 0.75,
+      "replace_level_g": 18.51534960659303
+    },
+    {
+      "bearing": "Bearing1_2",
+      "condition": "35Hz12kN",
+      "life": 161,
+      "fixed_replace_at": 52,
+      "fixed_failed": false,
+      "fixed_life_used": 0.32298136645962733,
+      "cbm_replace_at": 76,
+      "cbm_late": false,
+      "cbm_failed": false,
+      "cbm_life_used": 0.4720496894409938,
+      "theta": 0.75,
+      "replace_level_g": 18.38196977531424
+    },
+    {
+      "bearing": "Bearing1_3",
+      "condition": "35Hz12kN",
+      "life": 158,
+      "fixed_replace_at": 52,
+      "fixed_failed": false,
+      "fixed_life_used": 0.3291139240506329,
+      "cbm_replace_at": 149,
+      "cbm_late": false,
+      "cbm_failed": false,
+      "cbm_life_used": 0.9430379746835443,
+      "theta": 0.75,
+      "replace_level_g": 15.97565402296509
+    },
+    {
+      "bearing": "Bearing1_4",
+      "condition": "35Hz12kN",
+      "life": 122,
+      "fixed_replace_at": 52,
+      "fixed_failed": false,
+      "fixed_life_used": 0.4262295081967213,
+      "cbm_replace_at": null,
+      "cbm_late": false,
+      "cbm_failed": true,
+      "cbm_life_used": 1.0,
+      "theta": 0.75,
+      "replace_level_g": 16.461616325359856
+    },
+    {
+      "bearing": "Bearing1_5",
+      "condition": "35Hz12kN",
+      "life": 52,
+      "fixed_replace_at": 122,
+      "fixed_failed": true,
+      "fixed_life_used": 1.0,
+      "cbm_replace_at": 50,
+      "cbm_late": true,
+      "cbm_failed": true,
+      "cbm_life_used": 1.0,
+      "theta": 0.8,
+      "replace_level_g": 19.930711048045797
+    },
+    {
+      "bearing": "Bearing2_1",
+      "condition": "37.5Hz11kN",
+      "life": 491,
+      "fixed_replace_at": 42,
+      "fixed_failed": false,
+      "fixed_life_used": 0.0855397148676171,
+      "cbm_replace_at": 477,
+      "cbm_late": false,
+      "cbm_failed": false,
+      "cbm_life_used": 0.9714867617107943,
+      "theta": 0.75,
+      "replace_level_g": 15.603106501727407
+    },
+    {
+      "bearing": "Bearing2_2",
+      "condition": "37.5Hz11kN",
+      "life": 161,
+      "fixed_replace_at": 42,
+      "fixed_failed": false,
+      "fixed_life_used": 0.2608695652173913,
+      "cbm_replace_at": 130,
+      "cbm_late": false,
+      "cbm_failed": false,
+      "cbm_life_used": 0.8074534161490683,
+      "theta": 0.75,
+      "replace_level_g": 15.983156132829587
+    },
+    {
+      "bearing": "Bearing2_3",
+      "condition": "37.5Hz11kN",
+      "life": 533,
+      "fixed_replace_at": 42,
+      "fixed_failed": false,
+      "fixed_life_used": 0.07879924953095685,
+      "cbm_replace_at": 362,
+      "cbm_late": false,
+      "cbm_failed": false,
+      "cbm_life_used": 0.6791744840525328,
+      "theta": 0.75,
+      "replace_level_g": 16.47689390351416
+    },
+    {
+      "bearing": "Bearing2_4",
+      "condition": "37.5Hz11kN",
+      "life": 42,
+      "fixed_replace_at": 161,
+      "fixed_failed": true,
+      "fixed_life_used": 1.0,
+      "cbm_replace_at": 36,
+      "cbm_late": false,
+      "cbm_failed": false,
+      "cbm_life_used": 0.8571428571428571,
+      "theta": 0.75,
+      "replace_level_g": 18.6788061722219
+    },
+    {
+      "bearing": "Bearing2_5",
+      "condition": "37.5Hz11kN",
+      "life": 339,
+      "fixed_replace_at": 42,
+      "fixed_failed": false,
+      "fixed_life_used": 0.12389380530973451,
+      "cbm_replace_at": 201,
+      "cbm_late": false,
+      "cbm_failed": false,
+      "cbm_life_used": 0.5929203539823009,
+      "theta": 0.75,
+      "replace_level_g": 20.173839520984032
+    },
+    {
+      "bearing": "Bearing3_1",
+      "condition": "40Hz10kN",
+      "life": 2538,
+      "fixed_replace_at": 114,
+      "fixed_failed": false,
+      "fixed_life_used": 0.04491725768321513,
+      "cbm_replace_at": 2514,
+      "cbm_late": false,
+      "cbm_failed": false,
+      "cbm_life_used": 0.9905437352245863,
+      "theta": 0.75,
+      "replace_level_g": 15.687726094454748
+    },
+    {
+      "bearing": "Bearing3_2",
+      "condition": "40Hz10kN",
+      "life": 2496,
+      "fixed_replace_at": 114,
+      "fixed_failed": false,
+      "fixed_life_used": 0.04567307692307692,
+      "cbm_replace_at": 2492,
+      "cbm_late": false,
+      "cbm_failed": false,
+      "cbm_life_used": 0.9983974358974359,
+      "theta": 0.75,
+      "replace_level_g": 20.393371785032237
+    },
+    {
+      "bearing": "Bearing3_3",
+      "condition": "40Hz10kN",
+      "life": 371,
+      "fixed_replace_at": 114,
+      "fixed_failed": false,
+      "fixed_life_used": 0.30727762803234504,
+      "cbm_replace_at": 347,
+      "cbm_late": false,
+      "cbm_failed": false,
+      "cbm_life_used": 0.9353099730458221,
+      "theta": 0.75,
+      "replace_level_g": 17.62431659439735
+    },
+    {
+      "bearing": "Bearing3_4",
+      "condition": "40Hz10kN",
+      "life": 1515,
+      "fixed_replace_at": 114,
+      "fixed_failed": false,
+      "fixed_life_used": 0.07524752475247524,
+      "cbm_replace_at": 1458,
+      "cbm_late": false,
+      "cbm_failed": false,
+      "cbm_life_used": 0.9623762376237623,
+      "theta": 0.75,
+      "replace_level_g": 18.168288244209805
+    },
+    {
+      "bearing": "Bearing3_5",
+      "condition": "40Hz10kN",
+      "life": 114,
+      "fixed_replace_at": 371,
+      "fixed_failed": true,
+      "fixed_life_used": 1.0,
+      "cbm_replace_at": 32,
+      "cbm_late": false,
+      "cbm_failed": false,
+      "cbm_life_used": 0.2807017543859649,
+      "theta": 0.75,
+      "replace_level_g": 17.585777537085516
+    }
+  ],
+  "onset": [
+    {
+      "bearing": "Bearing1_1",
+      "life": 123,
+      "onset": 27,
+      "warning_lead_min": 96,
+      "warning_lead_frac": 0.7804878048780488
+    },
+    {
+      "bearing": "Bearing1_2",
+      "life": 161,
+      "onset": 36,
+      "warning_lead_min": 125,
+      "warning_lead_frac": 0.7763975155279503
+    },
+    {
+      "bearing": "Bearing1_3",
+      "life": 158,
+      "onset": 73,
+      "warning_lead_min": 85,
+      "warning_lead_frac": 0.5379746835443038
+    },
+    {
+      "bearing": "Bearing1_4",
+      "life": 122,
+      "onset": null,
+      "warning_lead_min": null,
+      "warning_lead_frac": null
+    },
+    {
+      "bearing": "Bearing1_5",
+      "life": 52,
+      "onset": 39,
+      "warning_lead_min": 13,
+      "warning_lead_frac": 0.25
+    },
+    {
+      "bearing": "Bearing2_1",
+      "life": 491,
+      "onset": 457,
+      "warning_lead_min": 34,
+      "warning_lead_frac": 0.06924643584521385
+    },
+    {
+      "bearing": "Bearing2_2",
+      "life": 161,
+      "onset": 51,
+      "warning_lead_min": 110,
+      "warning_lead_frac": 0.6832298136645962
+    },
+    {
+      "bearing": "Bearing2_3",
+      "life": 533,
+      "onset": 168,
+      "warning_lead_min": 365,
+      "warning_lead_frac": 0.6848030018761726
+    },
+    {
+      "bearing": "Bearing2_4",
+      "life": 42,
+      "onset": 32,
+      "warning_lead_min": 10,
+      "warning_lead_frac": 0.23809523809523808
+    },
+    {
+      "bearing": "Bearing2_5",
+      "life": 339,
+      "onset": 150,
+      "warning_lead_min": 189,
+      "warning_lead_frac": 0.5575221238938053
+    },
+    {
+      "bearing": "Bearing3_1",
+      "life": 2538,
+      "onset": 2378,
+      "warning_lead_min": 160,
+      "warning_lead_frac": 0.06304176516942474
+    },
+    {
+      "bearing": "Bearing3_2",
+      "life": 2496,
+      "onset": 87,
+      "warning_lead_min": 2409,
+      "warning_lead_frac": 0.9651442307692307
+    },
+    {
+      "bearing": "Bearing3_3",
+      "life": 371,
+      "onset": 346,
+      "warning_lead_min": 25,
+      "warning_lead_frac": 0.0673854447439353
+    },
+    {
+      "bearing": "Bearing3_4",
+      "life": 1515,
+      "onset": 1422,
+      "warning_lead_min": 93,
+      "warning_lead_frac": 0.061386138613861385
+    },
+    {
+      "bearing": "Bearing3_5",
+      "life": 114,
+      "onset": 15,
+      "warning_lead_min": 99,
+      "warning_lead_frac": 0.868421052631579
+    }
+  ],
+  "fault_check": [
+    {
+      "bearing": "Bearing1_1",
+      "named": "outer_race",
+      "truth": "Outer race",
+      "match": true
+    },
+    {
+      "bearing": "Bearing1_2",
+      "named": "outer_race",
+      "truth": "Outer race",
+      "match": true
+    },
+    {
+      "bearing": "Bearing1_3",
+      "named": "outer_race",
+      "truth": "Outer race",
+      "match": true
+    },
+    {
+      "bearing": "Bearing1_4",
+      "named": null,
+      "truth": "Cage",
+      "match": false
+    },
+    {
+      "bearing": "Bearing1_5",
+      "named": "outer_race",
+      "truth": "Inner race, outer race",
+      "match": true
+    },
+    {
+      "bearing": "Bearing2_1",
+      "named": null,
+      "truth": "Inner race",
+      "match": false
+    },
+    {
+      "bearing": "Bearing2_2",
+      "named": "outer_race",
+      "truth": "Outer race",
+      "match": true
+    },
+    {
+      "bearing": "Bearing2_3",
+      "named": "outer_race",
+      "truth": "Cage",
+      "match": false
+    },
+    {
+      "bearing": "Bearing2_4",
+      "named": "outer_race",
+      "truth": "Outer race",
+      "match": true
+    },
+    {
+      "bearing": "Bearing2_5",
+      "named": "outer_race",
+      "truth": "Outer race",
+      "match": true
+    },
+    {
+      "bearing": "Bearing3_1",
+      "named": "outer_race",
+      "truth": "Outer race",
+      "match": true
+    },
+    {
+      "bearing": "Bearing3_2",
+      "named": "inner_race",
+      "truth": "Inner race, ball, cage, outer race",
+      "match": true
+    },
+    {
+      "bearing": "Bearing3_3",
+      "named": "inner_race",
+      "truth": "Inner race",
+      "match": true
+    },
+    {
+      "bearing": "Bearing3_4",
+      "named": "outer_race",
+      "truth": "Inner race",
+      "match": false
+    },
+    {
+      "bearing": "Bearing3_5",
+      "named": null,
+      "truth": "Outer race",
+      "match": false
+    }
+  ],
+  "fault_accuracy": 0.8333333333333334,
+  "fault_named_share": 0.8,
+  "settings": {
+    "BASELINE_N": 10,
+    "SMOOTH": 5,
+    "ALARM_K": 3.0,
+    "ALARM_MIN_RATIO": 1.2,
+    "ALARM_CONSEC": 3,
+    "PLAN_SHARE": 0.5,
+    "MARGIN_MIN": 3,
+    "TREND_WIN": 30,
+    "TREND_MIN": 5,
+    "SLOPE_WIN": 10,
+    "FAULT_RATIO_MIN": 3.0,
+    "Z80": 1.2816
+  }
+}
